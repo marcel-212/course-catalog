@@ -12,8 +12,9 @@
                     Znajdź interesujący Cię kurs i rozwijaj swoje umiejętności.
                 </p>
             </div>
-
-            <x-courses.create-course :categories="$categories"/>
+            @if(auth()->user()->isAdmin())
+                <x-courses.create-course :categories="$categories"/>
+            @endif
         </div>
 
         {{-- Wyszukiwarka --}}

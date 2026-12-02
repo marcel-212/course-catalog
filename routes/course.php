@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CourseController;
+use App\Http\Controllers\CourseEnrollmentController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(function () {
@@ -30,4 +31,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/courses/load-more', [CourseController::class, 'loadMore'])
         ->name('courses.loadMore');
+
+    Route::post('/courses/{course}/enroll', [CourseEnrollmentController::class, 'store'])
+        ->name('courses.enroll');
 });

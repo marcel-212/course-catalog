@@ -31,9 +31,15 @@
 
         {{-- Kategoria --}}
         <div class="mb-4">
+            
+            @if ($course->trashed())
+                <span class="px-3 mr-1 py-1 text-sm inline-flex rounded-full font-medium bg-amber-100 text-amber-800">
+                    Zarchiwizowany
+                </span>
+            @endif
             <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
                 {{ $course->category->name }}
-            </span>
+            </span>            
         </div>
 
         {{-- Statystyki --}}

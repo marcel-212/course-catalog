@@ -18,7 +18,8 @@
 
         {{ $isEditing ? 'Edytuj kurs' : 'Dodaj kurs' }}
     </x-primary-button>
-    <x-modal name="create-course" focusable>
+    
+    <x-modal name="create-course" focusable :show="$errors->any()">
         <div class="p-6">
             <div class="mb-6 flex items-center justify-between">
                 <h2 class="text-2xl font-bold text-gray-900">
