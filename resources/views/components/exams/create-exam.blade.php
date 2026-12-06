@@ -1,0 +1,458 @@
+
+@props(['course'])
+
+@php
+    $errorBag = $errors->getBag('exam');
+    $modalName = 'create-exam';
+
+    $initialQuestions = old('questions', [
+        [
+            'content' => '',
+            'answers' => [
+                ['content' => '', 'is_correct' => '1'],
+                ['content' => '', 'is_correct' => '0'],
+            ],
+        ],
+    ]);
+@endphp
+
+<div x-data="examForm()">
+    <button
+        type="button"
+        x-on:click.prevent="$dispatch('open-modal', '{{ $modalName }}')"
+        class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+    >
+        Dodaj egzamin
+    </button>
+
+    <x-modal
+        :name="$modalName"
+        focusable
+        :show="$errorBag->any()"
+    >
+        <div class="max-h-[90vh] overflow-y-auto p-6">
+            <div class="mb-6">
+                <h2 class="text-2xl font-bold text-gray-900">
+                    Dodaj nowy egzamin
+                </h2>
+            </div>
+
+            <form
+                action="{{ route('exams.store', $course) }}"
+                method="POST"
+                novalidate
+            >
+                @csrf
+
+                @if($errorBag->any())
+                <div class="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">
+                    <p class="mb-2 font-semibold">
+                        Formularz zawiera błędy:
+                    </p>
+
+                    <ul class="list-inside list-disc space-y-1">
+                        @foreach($errorBag->all() as $message)
+                            <li>{{ $message }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+
+                <div class="space-y-6">
+
+                    {{-- Tytuł --}}
+                    <div>
+                        <label for="exam-title" class="mb-2 block text-sm font-medium text-gray-700">
+                            Tytuł egzaminu
+                        </label>
+
+                        <input
+                            type="text"
+                            id="exam-title"
+                            name="title"
+                            value="{{ old('title') }}"
+                            maxlength="150"
+                            placeholder="Np. Egzamin końcowy"
+                            @class([
+                                'w-full rounded-xl shadow-sm focus:ring-indigo-500',
+                                'border-red-500' => $errorBag->has('title'),
+                                'border-gray-300 focus:border-indigo-500' => !$errorBag->has('title'),
+                            ])
+                        >
+
+                        @error('title', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Opis --}}
+                    <div>
+                        <label for="exam-description" class="mb-2 block text-sm font-medium text-gray-700">
+                            Opis egzaminu
+                        </label>
+
+                        <textarea
+                            id="exam-description"
+                            name="description"
+                            rows="3"
+                            placeholder="Opis egzaminu..."
+                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >{{ old('description') }}</textarea>
+
+                        @error('description', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Próg zaliczenia --}}
+                    <div>
+                        <label for="exam-passing-percentage" class="mb-2 block text-sm font-medium text-gray-700">
+                            Minimalny próg zaliczenia (%)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="exam-passing-percentage"
+                            name="passing_percentage"
+                            min="0"
+                            max="100"
+                            value="{{ old('passing_percentage', 60) }}"
+                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+
+                        @error('passing_percentage', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Pozycja egzaminu --}}
+                    <div>
+                        <label for="exam-position" class="mb-2 block text-sm font-medium text-gray-700">
+                            Pozycja egzaminu
+                        </label>
+
+                        <input
+                            type="number"
+                            id="exam-position"
+                            name="position"
+                            min="1"
+                            value="{{ old('position', $course->exams->count() + 1) }}"
+                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+
+                        @error('position', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Wymagane lekcje --}}
+                    <div>
+                        <h3 class="mb-3 font-semibold text-gray-900">
+                            Wymagane ukończone lekcje
+                        </h3>
+
+                        <div class="space-y-2 rounded-xl border border-gray-200 p-4">
+                            @forelse($course->lessons as $lesson)
+                                <label class="flex items-center gap-2 text-sm text-gray-700">
+                                    <input
+                                        type="checkbox"
+                                        name="required_lessons[]"
+                                        value="{{ $lesson->id }}"
+                                        @checked(in_array($lesson->id, old('required_lessons', [])))
+                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                    >
+
+                                    {{ $lesson->title }}
+                                </label>
+                            @empty
+                                <p class="text-sm text-gray-500">
+                                    Kurs nie posiada jeszcze lekcji.
+                                </p>
+                            @endforelse
+                        </div>
+
+                        @error('required_lessons', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Wymagane egzaminy --}}
+                    <div>
+                        <h3 class="mb-3 font-semibold text-gray-900">
+                            Wymagane zdane egzaminy
+                        </h3>
+
+                        <div class="space-y-2 rounded-xl border border-gray-200 p-4">
+                            @forelse($course->exams as $requiredExam)
+                                <label class="flex items-center gap-2 text-sm text-gray-700">
+                                    <input
+                                        type="checkbox"
+                                        name="required_exams[]"
+                                        value="{{ $requiredExam->id }}"
+                                        @checked(in_array($requiredExam->id, old('required_exams', [])))
+                                        class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                    >
+
+                                    {{ $requiredExam->title }}
+                                </label>
+                            @empty
+                                <p class="text-sm text-gray-500">
+                                    Kurs nie posiada jeszcze innych egzaminów.
+                                </p>
+                            @endforelse
+                        </div>
+
+                        @error('required_exams', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Pytania --}}
+                    <div class="border-t border-gray-200 pt-6">
+                        <div class="mb-4 flex items-center justify-between">
+                            <h3 class="text-lg font-bold text-gray-900">
+                                Pytania egzaminacyjne
+                            </h3>
+
+                            <button
+                                type="button"
+                                x-on:click="addQuestion()"
+                                class="rounded-lg bg-indigo-600 px-3 py-2 text-sm text-white hover:bg-indigo-700"
+                            >
+                                + Dodaj pytanie
+                            </button>
+                        </div>
+
+                        <div class="space-y-5">
+                            <template x-for="(question, questionIndex) in questions" :key="question.id">
+                                <div class="rounded-xl border border-gray-200 p-4">
+
+                                    {{-- Nagłówek pytania --}}
+                                    <div class="mb-4 flex items-center justify-between">
+                                        <h4 class="font-semibold text-gray-900">
+                                            Pytanie <span x-text="questionIndex + 1"></span>
+                                        </h4>
+
+                                        <div class="flex items-center gap-2">
+                                            <button
+                                                type="button"
+                                                x-on:click="moveQuestion(questionIndex, -1)"
+                                                x-bind:disabled="questionIndex === 0"
+                                                class="rounded-lg border px-3 py-1 text-gray-700 disabled:opacity-30"
+                                                title="Przenieś wyżej"
+                                            >
+                                                ↑
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                x-on:click="moveQuestion(questionIndex, 1)"
+                                                x-bind:disabled="questionIndex === questions.length - 1"
+                                                class="rounded-lg border px-3 py-1 text-gray-700 disabled:opacity-30"
+                                                title="Przenieś niżej"
+                                            >
+                                                ↓
+                                            </button>
+
+                                            <button
+                                                type="button"
+                                                x-on:click="removeQuestion(questionIndex)"
+                                                x-bind:disabled="questions.length === 1"
+                                                class="rounded-lg bg-red-50 px-3 py-1 text-sm text-red-600 disabled:opacity-30"
+                                            >
+                                                Usuń
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    {{-- Treść pytania --}}
+                                    <div class="mb-4">
+                                        <label class="mb-2 block text-sm font-medium text-gray-700">
+                                            Treść pytania
+                                        </label>
+
+                                        <textarea
+                                            x-model="question.content"
+                                            x-bind:name="`questions[${questionIndex}][content]`"
+                                            rows="2"
+                                            placeholder="Wpisz treść pytania..."
+                                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                        ></textarea>
+                                    </div>
+
+                                    <input
+                                        type="hidden"
+                                        x-bind:name="`questions[${questionIndex}][position]`"
+                                        x-bind:value="questionIndex + 1"
+                                    >
+
+                                    {{-- Odpowiedzi --}}
+                                    <div class="space-y-3">
+                                        <div class="flex items-center justify-between">
+                                            <h5 class="text-sm font-semibold text-gray-800">
+                                                Odpowiedzi
+                                            </h5>
+
+                                            <span class="text-xs text-gray-500">
+                                                Zaznacz jedną poprawną odpowiedź
+                                            </span>
+                                        </div>
+
+                                        <template x-for="(answer, answerIndex) in question.answers" :key="answer.id">
+                                            <div class="flex items-center gap-2">
+                                                <input
+                                                    type="radio"
+                                                    x-bind:name="`questions[${questionIndex}][correct_answer]`"
+                                                    x-bind:value="answerIndex"
+                                                    x-model="question.correctAnswer"
+                                                    class="border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                                    title="Poprawna odpowiedź"
+                                                >
+
+                                                <input
+                                                    type="text"
+                                                    x-model="answer.content"
+                                                    x-bind:name="`questions[${questionIndex}][answers][${answerIndex}][content]`"
+                                                    placeholder="Treść odpowiedzi..."
+                                                    class="min-w-0 flex-1 rounded-lg border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                                >
+
+                                                <button
+                                                    type="button"
+                                                    x-on:click="removeAnswer(questionIndex, answerIndex)"
+                                                    x-bind:disabled="question.answers.length <= 2"
+                                                    class="rounded-lg px-2 py-2 text-red-600 hover:bg-red-50 disabled:opacity-30"
+                                                    title="Usuń odpowiedź"
+                                                >
+                                                    ✕
+                                                </button>
+                                            </div>
+                                        </template>
+
+                                        <button
+                                            type="button"
+                                            x-on:click="addAnswer(questionIndex)"
+                                            x-bind:disabled="question.answers.length >= 6"
+                                            class="text-sm font-medium text-indigo-600 hover:text-indigo-800 disabled:opacity-30"
+                                        >
+                                            + Dodaj odpowiedź
+                                        </button>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        @error('questions', 'exam')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+
+                        @error('questions.*.content', 'exam')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                </div>
+
+                <div class="mt-8 flex justify-end gap-3">
+                    <x-secondary-button
+                        type="button"
+                        x-on:click="$dispatch('close')"
+                    >
+                        Anuluj
+                    </x-secondary-button>
+
+                    <x-primary-button>
+                        Dodaj egzamin
+                    </x-primary-button>
+                </div>
+            </form>
+        </div>
+    </x-modal>
+</div>
+
+<script>
+    function examForm() {
+        const initialQuestions = @js($initialQuestions);
+
+        return {
+            questions: initialQuestions.map((question, index) => {
+                const answers = (question.answers || []).map((answer, answerIndex) => ({
+                    id: `${Date.now()}-${index}-${answerIndex}`,
+                    content: answer.content || '',
+                }));
+
+                let correctAnswer = question.correct_answer ?? 0;
+
+                if (question.correct_answer === undefined) {
+                    const correctIndex = (question.answers || []).findIndex(
+                        answer => answer.is_correct == 1
+                    );
+
+                    correctAnswer = correctIndex >= 0 ? correctIndex : 0;
+                }
+
+                return {
+                    id: `${Date.now()}-${index}`,
+                    content: question.content || '',
+                    answers,
+                    correctAnswer: String(correctAnswer),
+                };
+            }),
+
+            addQuestion() {
+                this.questions.push({
+                    id: `${Date.now()}-${Math.random()}`,
+                    content: '',
+                    answers: [
+                        { id: `${Date.now()}-a`, content: '' },
+                        { id: `${Date.now()}-b`, content: '' },
+                    ],
+                    correctAnswer: '0',
+                });
+            },
+
+            removeQuestion(index) {
+                if (this.questions.length > 1) {
+                    this.questions.splice(index, 1);
+                }
+            },
+
+            moveQuestion(index, direction) {
+                const newIndex = index + direction;
+
+                if (newIndex < 0 || newIndex >= this.questions.length) {
+                    return;
+                }
+
+                const question = this.questions.splice(index, 1)[0];
+                this.questions.splice(newIndex, 0, question);
+            },
+
+            addAnswer(questionIndex) {
+                const answers = this.questions[questionIndex].answers;
+
+                if (answers.length < 6) {
+                    answers.push({
+                        id: `${Date.now()}-${Math.random()}`,
+                        content: '',
+                    });
+                }
+            },
+
+            removeAnswer(questionIndex, answerIndex) {
+                const question = this.questions[questionIndex];
+
+                if (question.answers.length <= 2) {
+                    return;
+                }
+
+                question.answers.splice(answerIndex, 1);
+
+                if (Number(question.correctAnswer) === answerIndex) {
+                    question.correctAnswer = '0';
+                } else if (Number(question.correctAnswer) > answerIndex) {
+                    question.correctAnswer = String(Number(question.correctAnswer) - 1);
+                }
+            },
+        };
+    }
+</script>

@@ -48,4 +48,9 @@ class Course extends Model
             ->withPivot(['completed', 'completed_at'])
             ->withTimestamps();
     }
+
+    public function exams(): HasMany
+    {
+        return $this->hasMany(Exam::class)->orderBy('position');
+    }
 }

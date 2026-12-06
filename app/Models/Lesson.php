@@ -28,4 +28,12 @@ class Lesson extends Model
             ->withPivot(['completed', 'completed_at'])
             ->withTimestamps();
     }
+
+    public function requiredByExams(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Exam::class,
+            'exam_required_lessons'
+        )->withTimestamps();
+    }
 }

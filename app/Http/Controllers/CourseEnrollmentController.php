@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
+use App\Models\Lesson;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 
@@ -37,5 +38,41 @@ class CourseEnrollmentController extends Controller
         return redirect()
             ->back()
             ->with('success', 'Zapisano na kurs: '.$course->name);
+    }
+
+    public function toggleLesson(Course $course, Lesson $lesson): RedirectResponse
+    {
+        $user = auth()->user();
+
+        if ($lesson->course_id !== $course->id) {
+            return back()->with('error', 'Lekcja nie należy do kursu.');
+        }
+
+        if (!$user->courses()->where('courses.id', $course->id)->exists()) {
+            return back()->with('error', 'Nie jesteś zapisany na ten kurs.');
+        }
+
+        try {
+            $isCompleted = $user->lessons()
+                ->where('lessons.id', $lesson->id)
+                ->wherePivot('completed', true)
+                ->exists();
+
+            $user->lessons()->syncWithoutDetaching([
+                $lesson->id => [
+                    'completed' => !$isCompleted,
+                    'completed_at' => !$isCompleted ? now() : null,
+                ],
+            ]);
+        } catch (QueryException $e) {
+            report($e);
+
+            return back()->with('error', 'Wystąpił błąd podczas zmiany statusu lekcji.');
+        }
+
+        return back()->with(
+            'success',
+            $isCompleted ? 'Oznaczono lekcję jako nieukończoną.' : 'Oznaczono lekcję jako ukończoną.'
+        );
     }
 }

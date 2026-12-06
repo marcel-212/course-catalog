@@ -98,13 +98,12 @@
                                 :categories="$categories"
                                 :course="$course"
                             />
+
+                            {{-- Dodaj lekcje --}}
                             <x-lessons.create-lesson :course="$course" />
-                            <button
-                                type="button"
-                                class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
-                            >
-                                Dodaj certyfikat
-                            </button>
+
+                            {{-- Dodaj egzamin --}}
+                            <x-exams.create-exam :course="$course" />
                         @endif
 
                         {{-- Archiwizacja --}}
@@ -124,7 +123,13 @@
             @endif
         </div>
 
-        {{-- Sekcja lekcji – pełna szerokość --}}
+        {{-- Sekcja egzaminów --}}
+        <x-exams.list-exams
+            :course="$course"
+            :exams="$course->exams"
+        />
+
+        {{-- Sekcja lekcji --}}
         <x-lessons.lesson-list 
             :lessons="$course->lessons"
             :course="$course"

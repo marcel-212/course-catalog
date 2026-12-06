@@ -103,7 +103,28 @@ class LessonController extends Controller
                 ->wherePivot('completed', true)
                 ->whereIn('lessons.id', $course->lessons->pluck('id'))
                 ->pluck('lessons.id')
+                ->map(fn ($id) => (int) $id)
                 ->toArray();
+
+            // Sprawdzenie kolejności lekcji
+            if (!$user->isAdmin()) {
+                $previousLessons = $course->lessons
+                    ->filter(fn ($item) => $item->position < $lesson->position);
+
+                $allPreviousCompleted = $previousLessons->every(
+                    fn ($item) => in_array((int) $item->id, $completedLessons)
+                );
+
+                if (!$allPreviousCompleted) {
+                    $nextAvailableLesson = $course->lessons->first(
+                        fn ($item) => !in_array((int) $item->id, $completedLessons)
+                    );
+
+                    return redirect()
+                        ->route('lessons.show', [$course, $nextAvailableLesson])
+                        ->with('warning', 'Najpierw ukończ poprzednie lekcje.');
+                }
+            }
 
             return view('lessons.show', compact(
                 'course',
@@ -119,7 +140,6 @@ class LessonController extends Controller
                 ->with('error', 'Wystąpił błąd bazy danych podczas otwierania lekcji.');
         }
     }
-
     /**
      * Show the form for editing the specified resource.
      */
@@ -249,7 +269,4 @@ class LessonController extends Controller
             ->with('success', 'Lekcja została przywrócona.');
     }
 
-    public function toggle(){
-        
-    }
 }

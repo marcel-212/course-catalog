@@ -279,14 +279,4 @@ class CourseController extends Controller
             ->route('courses.index')
             ->with('success', 'Kurs został trwale usunięty');
     }
-
-    public function registerUser(Course $course)
-    {
-
-        
-
-        return redirect()
-            ->route('courses.show', $course)
-            ->with('success', 'Zapisano na kurs '.$course->name());
-    }
 }

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CourseEnrollmentController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LessonController;
 
@@ -13,7 +14,7 @@ Route::middleware('auth')->group(function () {
     Route::put('/courses/{course}/lessons/{lesson}', [LessonController::class, 'update'])
         ->name('lessons.update');
 
-    Route::patch('/courses/{course}/lessons/{lesson}', [LessonController::class, 'toggle'])
+    Route::patch('/courses/{course}/lessons/{lesson}', [CourseEnrollmentController::class, 'toggleLesson'])
         ->name('lessons.toggle-complete');
 
     Route::delete('/courses/{course}/lessons/{lesson}', [LessonController::class, 'destroy'])
