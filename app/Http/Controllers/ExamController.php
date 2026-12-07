@@ -7,10 +7,12 @@ use App\Models\Exam;
 use App\Models\ExamAttempt;
 use DB;
 use Illuminate\Database\QueryException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ExamController extends Controller
@@ -179,7 +181,7 @@ class ExamController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($exam, $attempt, $validated) {
+            DB::transaction(function () use ($exam, $attempt, $validated, $user) {
 
                 $lockedAttempt = ExamAttempt::whereKey($attempt->id)
                     ->lockForUpdate()
@@ -193,7 +195,14 @@ class ExamController extends Controller
                     ->with('answers')
                     ->get();
 
-                $submittedAnswers = $validated['answers'] ?? [];
+                // obsluga timera
+                $deadline = $lockedAttempt->started_at
+                    ->copy()
+                    ->addMinutes($lockedAttempt->duration_minutes);
+
+                $timeExpired = now()->greaterThanOrEqualTo($deadline);
+
+                $submittedAnswers = $timeExpired ? ($lockedAttempt->answers_draft ?? []) : ($validated['answers'] ?? []);
 
                 $correctAnswers = 0;
                 $totalQuestions = $questions->count();
@@ -210,7 +219,7 @@ class ExamController extends Controller
                         );
 
                         if (!$selectedAnswer) {
-                            throw \Illuminate\Validation\ValidationException::withMessages([
+                            throw ValidationException::withMessages([
                                 'answers' => 'Przesłano nieprawidłową odpowiedź. Odśwież stronę i spróbuj ponownie.',
                             ]);
                         }
@@ -244,16 +253,54 @@ class ExamController extends Controller
                     ? round(($correctAnswers / $totalQuestions) * 100, 2)
                     : 0;
 
+                $passed = $percentage >= $exam->passing_percentage;
+                $completedAt = now();
+
+                // Ostatnie podejście, które zakończyło poprzednią serię.
+                $lastCooldownAttempt = $user->examAttempts()
+                    ->where('exam_id', $exam->id)
+                    ->whereNotNull('cooldown_until')
+                    ->latest('completed_at')
+                    ->first();
+
+                // Liczymy zakończone podejścia w aktualnej serii.
+                $attemptsQuery = $user->examAttempts()
+                    ->where('exam_id', $exam->id)
+                    ->whereNotNull('completed_at');
+
+                if ($lastCooldownAttempt) {
+                    $attemptsQuery->where(
+                        'completed_at',
+                        '>',
+                        $lastCooldownAttempt->cooldown_until
+                    );
+                }
+
+                // Dodajemy aktualnie kończone podejście.
+                $attemptsInCycle = $attemptsQuery->count() + 1;
+
+                // Przerwa jest potrzebna tylko wtedy, gdy użytkownik nie zdał
+                // i wykorzystał wszystkie dostępne podejścia.
+                $cooldownUntil = (!$passed && $attemptsInCycle >= (int) $exam->max_attempts)
+                    ? $completedAt->copy()->addHours(24)
+                    : null;
+
                 $lockedAttempt->update([
                     'correct_answers' => $correctAnswers,
                     'total_questions' => $totalQuestions,
                     'percentage' => $percentage,
-                    'passed' => $percentage >= $exam->passing_percentage,
-                    'completed_at' => now(),
+                    'passed' => $passed,
+                    'completed_at' => $completedAt,
+                    'cooldown_until' => $cooldownUntil,
                 ]);
             });
 
         } catch (QueryException $e) {
+            // dd([
+            //         'message' => $e->getMessage(),
+            //         'sql' => $e->getSql(),
+            //         'bindings' => $e->getBindings(),
+            //     ]);    
             report($e);
 
             return back()
@@ -261,6 +308,7 @@ class ExamController extends Controller
                 ->with('error', 'Wystąpił błąd bazy danych podczas sprawdzania egzaminu.');
 
         } catch (\RuntimeException $e) {
+            
             return redirect()
                 ->route('exams.show', [$course, $exam])
                 ->with('warning', $e->getMessage());
@@ -298,18 +346,57 @@ class ExamController extends Controller
                     ->with('info', 'Kontynuujesz wcześniej rozpoczęty egzamin.');
             }
 
-            // Nie pozwalamy na ponowne rozpoczęcie zaliczonego
-            $completedAttempt = $user->examAttempts()
+            $alreadyPassed = $user->examAttempts()
                 ->where('exam_id', $exam->id)
+                ->where('passed', true)
                 ->whereNotNull('completed_at')
                 ->exists();
 
-            if ($completedAttempt) {
-                return redirect()->route('exams.show', [$course, $exam])
-                    ->with('warning', 'Ten egzamin został już zakończony.');
+            if ($alreadyPassed) {
+                return redirect()
+                    ->route('exams.show', [$course, $exam])
+                    ->with('info', 'Egzamin został już przez Ciebie zaliczony.');
             }
 
-            // Ponowne sprawdzenie wymagań
+            // Pobranie ostatniego podejścia, które zakończyło serię i rozpoczęło przerwę.
+            $lastCooldownAttempt = $user->examAttempts()
+                ->where('exam_id', $exam->id)
+                ->whereNotNull('cooldown_until')
+                ->latest('completed_at')
+                ->first();
+
+            if ($lastCooldownAttempt && now()->lt($lastCooldownAttempt->cooldown_until)) {
+                return redirect()->route('exams.show', [$course, $exam])
+                    ->with(
+                        'warning',
+                        'Wykorzystano limit podejść. Kolejna próba będzie możliwa od: '
+                        . $lastCooldownAttempt->cooldown_until->format('d.m.Y H:i')
+                    );
+            }
+
+            // Liczenie podejść w aktualnej serii.
+            $attemptsQuery = $user->examAttempts()
+                ->where('exam_id', $exam->id)
+                ->whereNotNull('completed_at');
+
+            if ($lastCooldownAttempt) {
+                $attemptsQuery->where(
+                    'completed_at',
+                    '>',
+                    $lastCooldownAttempt->cooldown_until
+                );
+            }
+
+            $attemptsCount = $attemptsQuery->count();
+
+            if ($attemptsCount >= $exam->max_attempts) {
+                return back()->with(
+                    'warning',
+                    'Wykorzystano limit podejść. Spróbuj ponownie po upływie przerwy.'
+                );
+            }
+
+            // sprawdzenie wymagań
             if (!$user->isAdmin()) {
                 $exam->load(['requiredLessons', 'requiredExams']);
 
@@ -354,6 +441,7 @@ class ExamController extends Controller
                 'exam_id' => $exam->id,
                 'user_id' => $user->id,
                 'started_at' => now(),
+                'duration_minutes' => $exam->duration_minutes
             ]);
 
         } catch (QueryException $e) {
@@ -491,19 +579,104 @@ class ExamController extends Controller
                 }
             });
         } catch (QueryException $e) {
-            report($e);
-            // dd([
-            //         'message' => $e->getMessage(),
-            //         'sql' => $e->getSql(),
-            //         'bindings' => $e->getBindings(),
-            //     ]);
-            return back()
-                ->withInput()
-                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się dodać egzaminu.');
+            // report($e);
+            dd([
+                    'message' => $e->getMessage(),
+                    'sql' => $e->getSql(),
+                    'bindings' => $e->getBindings(),
+                ]);
+            // return back()
+            //     ->withInput()
+            //     ->with('error', 'Wystąpił błąd bazy danych. Nie udało się dodać egzaminu.');
         }
 
         return redirect()
             ->route('courses.show', $course)
             ->with('success', 'Egzamin został pomyślnie dodany.');
+    }
+
+    public function saveDraft(
+        Request $request,
+        Course $course,
+        Exam $exam,
+        ExamAttempt $attempt
+    ): JsonResponse {
+        $user = auth()->user();
+
+        if ((int) $exam->course_id !== (int) $course->id ||
+            (int) $attempt->exam_id !== (int) $exam->id ||
+            (int) $attempt->user_id !== (int) $user->id) {
+            return response()->json([
+                'message' => 'Nie udało się zapisać odpowiedzi.',
+            ], 500);
+        }
+
+        try {
+            $validated = $request->validate([
+                'answers' => ['nullable', 'array'],
+                'answers.*' => ['required', 'integer'],
+            ]);
+
+            DB::transaction(function () use ($exam, $attempt, $validated) {
+                $lockedAttempt = ExamAttempt::whereKey($attempt->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                if ($lockedAttempt->completed_at !== null) {
+                    throw new \RuntimeException('Egzamin został już zakończony.');
+                }
+
+                $deadline = $lockedAttempt->started_at
+                    ->copy()
+                    ->addMinutes($lockedAttempt->duration_minutes);
+
+                if (now()->greaterThanOrEqualTo($deadline)) {
+                    throw new \RuntimeException('Czas na rozwiązanie egzaminu upłynął.');
+                }
+
+                $questions = $exam->questions()
+                    ->with('answers:id,exam_question_id')
+                    ->get();
+
+                $validAnswers = [];
+
+                foreach ($questions as $question) {
+                    $answerId = $validated['answers'][$question->id] ?? null;
+
+                    if ($answerId === null) {
+                        continue;
+                    }
+
+                    $answerExists = $question->answers->contains(
+                        fn ($answer) => (int) $answer->id === (int) $answerId
+                    );
+
+                    if (!$answerExists) {
+                        throw ValidationException::withMessages([
+                            'answers' => 'Przesłano nieprawidłową odpowiedź.',
+                        ]);
+                    }
+
+                    $validAnswers[$question->id] = (int) $answerId;
+                }
+
+                $lockedAttempt->update([
+                    'answers_draft' => $validAnswers,
+                ]);
+            });
+
+        } catch (QueryException $e) {
+            report($e);
+
+            return response()->json([
+                'message' => 'Nie udało się zapisać odpowiedzi.',
+            ], 500);
+        } catch (\RuntimeException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+            ], 409);
+        }
+
+        return response()->json(['saved' => true]);
     }
 }

@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Mews\Purifier\Facades\Purifier;
 
 class LessonController extends Controller
 {
@@ -59,6 +60,8 @@ class LessonController extends Controller
             'position.min' => 'Pozycja musi wynosić co najmniej 1.',
             'position.unique' => 'Podana pozycja jest już zajęta przez inną lekcję.',
         ]);
+
+        $validated['content'] = Purifier::clean($validated['content']);
 
         try{
             $course->lessons()->create($validated);
@@ -189,6 +192,8 @@ class LessonController extends Controller
             'position.min' => 'Pozycja musi wynosić co najmniej 1.',
             'position.unique' => 'Podana pozycja jest już zajęta przez inną lekcję.',
         ]);
+
+        $validated['content'] = Purifier::clean($validated['content']);
 
         try {
             $lesson->update($validated);

@@ -17,6 +17,9 @@ class ExamAttempt extends Model
         'passed',
         'started_at',
         'completed_at',
+        'duration_minutes',
+        'cooldown_until',
+        'answers_draft'
     ];
 
     protected $casts = [
@@ -26,6 +29,9 @@ class ExamAttempt extends Model
         'passed' => 'boolean',
         'started_at' => 'datetime',
         'completed_at' => 'datetime',
+        'duration_minutes' => 'integer',
+        'cooldown_until' => 'datetime',
+        'answers_draft' => 'array'
     ];
 
     public function exam(): BelongsTo

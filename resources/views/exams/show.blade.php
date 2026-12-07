@@ -218,6 +218,28 @@
                                             <x-heroicon-o-pencil-square class="h-5 w-5" />
                                             <span class="font-semibold">
                                                 Egzamin w trakcie
+                                                @php
+                                                    $deadline = $attempt->started_at
+                                                        ->copy()
+                                                        ->addMinutes($attempt->duration_minutes);
+
+                                                    $remainingSeconds = max(0, $deadline->timestamp - now()->timestamp);
+                                                @endphp
+                                                <div class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4">
+                                                    <div class="flex items-center justify-between">
+                                                        <span class="font-semibold text-red-800">
+                                                            Pozostały czas
+                                                        </span>
+
+                                                        <span
+                                                            id="exam-timer"
+                                                            data-seconds="{{ $remainingSeconds }}"
+                                                            class="text-2xl font-bold tabular-nums text-red-700"
+                                                        >
+                                                            --:--
+                                                        </span>
+                                                    </div>
+                                                </div>
                                             </span>
                                         </div>
 
@@ -229,6 +251,8 @@
                                     <form
                                         action="{{ route('exams.submit', [$course, $exam, $attempt]) }}"
                                         method="POST"
+                                        id="exam-form"
+                                        data-save-url="{{ route('exams.saveDraft', [$course, $exam, $attempt]) }}"
                                     >
                                         @csrf
 
@@ -251,7 +275,7 @@
                                                                     type="radio"
                                                                     name="answers[{{ $question->id }}]"
                                                                     value="{{ $answer->id }}"
-                                                                    @checked(old('answers.'.$question->id) == $answer->id)
+                                                                    @checked(old('answers.'.$question->id, ($attempt->answers_draft ?? [])[$question->id] ?? null) == $answer->id)
                                                                     class="mt-1 border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                                                 >
 
@@ -332,6 +356,27 @@
                                             </span>
                                         </div>
                                     </div>
+
+                                    @if (!$attempt->passed)
+                                        <div class="mt-6 text-center">
+                                            <form
+                                                action="{{ route('exams.start', [$course, $exam]) }}"
+                                                method="POST"
+                                            >
+                                                @csrf
+
+                                                <button
+                                                    type="submit"
+                                                    class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-6 py-3
+                                                        font-semibold text-white shadow-sm transition hover:bg-indigo-700
+                                                        focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+                                                >
+                                                    <x-heroicon-o-arrow-path class="h-5 w-5" />
+                                                    Podejdź ponownie
+                                                </button>
+                                            </form>
+                                        </div>
+                                    @endif
 
                                     {{-- Przegląd odpowiedzi --}}
                                     <div class="mt-8">
@@ -417,4 +462,6 @@
             </div>
         </div>
     </div>
+
+    @vite('resources/js/exam.js')
 </x-app-layout>

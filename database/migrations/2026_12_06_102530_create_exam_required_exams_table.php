@@ -15,7 +15,7 @@ return new class extends Migration
             $table->id();
 
             $table->foreignId('exam_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('required_exam_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('required_exam_id')->constrained('exams')->cascadeOnDelete();
 
             $table->timestamps();
             $table->unique(['exam_id', 'required_exam_id']);

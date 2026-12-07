@@ -70,24 +70,16 @@
 
                     {{-- Treść --}}
                     <div>
-                        <label for="lesson-content"
-                            class="mb-2 block text-sm font-medium text-gray-700">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
                             Treść lekcji
                         </label>
 
-                        <textarea
-                            id="lesson-content"
+                        <x-lessons.editor
                             name="content"
-                            rows="6"
-                            placeholder="Wprowadź treść lekcji..."
-                            @class([
-                                'w-full rounded-xl shadow-sm focus:ring-indigo-500',
-                                'border-red-500 focus:border-red-500' => $errors->getBag($errorBag)->has('content'),
-                                'border-gray-300 focus:border-indigo-500' => !$errors->getBag($errorBag)->has('content'),
-                            ])
-                        >{{ old('content', $lesson?->content) }}</textarea>
+                            :value="old('content', $lesson->content ?? '')"
+                        />
 
-                        @error('content', $errorBag)
+                        @error('content', 'lesson')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>

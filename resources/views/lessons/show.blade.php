@@ -145,9 +145,9 @@
                             </div>
 
                             {{-- Treść lekcji --}}
-                            <article class="prose prose-indigo max-w-none text-gray-700">
+                            <div class="lesson-content">
                                 {!! $lesson->content !!}
-                            </article>
+                            </div>
 
                             <div class="border-t border-gray-200 mt-10 pt-6">
 

@@ -17,12 +17,16 @@ class Exam extends Model
         'title',
         'description',
         'passing_percentage',
-        'position'
+        'position',
+        'duration_minutes',
+        'max_attempts'
     ];
 
     protected $casts = [
         'passing_percentage' => 'integer',
-        'positino' => 'integer'
+        'position' => 'integer',
+        'duration_minutes' => 'integer',
+        'max_attempts' => 'integer' 
     ];
 
     public function course(): BelongsTo
@@ -56,7 +60,7 @@ class Exam extends Model
             'exam_required_exams',
             'exam_id',
             'required_exam_id'
-        );
+        )->withTimestamps();
     }
 
     public function requiredByExam(): BelongsToMany

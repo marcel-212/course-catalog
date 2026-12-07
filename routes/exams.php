@@ -15,4 +15,7 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/courses/{course}/exams/{exam}/attempts/{attempt}/submit', [ExamController::class, 'submit'])
         ->name('exams.submit');
+    
+    Route::post('/courses/{course}/exams/{exam}/attempts/{attempt}/save', [ExamController::class, 'saveDraft'])
+        ->name('exams.saveDraft');
 });
