@@ -1,209 +1,72 @@
+@php
+    use App\Services\PolishPlural
+@endphp
+@props(['course', 'lesson', 'completedLessons'])
 
 @php
-    $user = auth()->user();
-
-    $isEnrolled = $user->isAdmin()
-        || $user->courses()->where('courses.id', $course->id)->exists();
-
-    $completedLessonIds = $isEnrolled
-        ? $user->lessons()
-            ->wherePivot('completed', true)
-            ->pluck('lessons.id')
-            ->map(fn ($id) => (int) $id)
-            ->toArray()
-        : [];
-
-    $canAccessNext = true;
+    $completedLessons = collect($completedLessons)->map(fn ($id) => (int) $id);
 @endphp
 
-<section class="mt-6 w-full bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+<aside class="lg:col-span-4">
+    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
 
-    @if (!$isEnrolled)
-
-        {{-- Widok dla osób niezapisanych --}}
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-bold text-gray-900">
-                Lekcje kursu
-            </h2>
-        </div>
-
-        <div class="relative overflow-hidden rounded-xl">
-
-            {{-- Przykładowe, fikcyjne lekcje --}}
-            <div class="space-y-4 blur-sm select-none pointer-events-none" aria-hidden="true">
-
-                @foreach (['Wprowadzenie do kursu', 'Podstawowe zagadnienia', 'Praktyczne zastosowanie', 'Podsumowanie materiału'] as $index => $title)
-                    <div class="py-5 flex items-center gap-4 border-b border-gray-100">
-                        <span class="flex items-center justify-center w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 font-semibold">
-                            {{ $index + 1 }}
-                        </span>
-
-                        <div class="flex-1">
-                            <h3 class="font-semibold text-gray-900">
-                                {{ $title }}
-                            </h3>
-
-                            <p class="mt-2 text-sm text-gray-500">
-                                Materiał lekcji dostępny po zapisaniu na kurs.
-                            </p>
-                        </div>
-
-                        <div class="h-10 w-32 rounded-lg bg-gray-200"></div>
-                    </div>
-                @endforeach
-
-            </div>
-
-            {{-- Komunikat na rozmytym panelu --}}
-            <div class="absolute inset-0 flex items-center justify-center bg-white/70 p-6">
-                <div class="max-w-md text-center">
-                    <div class="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
-                        <x-heroicon-o-lock-closed class="h-7 w-7" />
-                    </div>
-
-                    <h3 class="text-lg font-bold text-gray-900">
-                        Lekcje są zablokowane
-                    </h3>
-
-                    <p class="mt-2 text-sm text-gray-600">
-                        Zapisz się na kurs, aby odblokować wszystkie lekcje i rozpocząć naukę.
-                    </p>
-                </div>
-            </div>
-
-        </div>
-
-    @else
-
-        {{-- Widok dla zapisanych użytkowników --}}
-        <div class="flex items-center justify-between mb-6">
-            <h2 class="text-xl font-bold text-gray-900">
-                Lekcje kursu
+        <div class="p-5 border-b border-gray-200">
+            <h2 class="font-bold text-gray-900">
+                Zawartość kursu
             </h2>
 
-            <span class="text-sm text-gray-500">
-                {{ $lessons->count() }}
-                {{ $lessons->count() === 1 ? 'lekcja' : 'lekcji' }}
-            </span>
+            <p class="text-sm text-gray-500 mt-1">
+                {{ $course->lessons->count() }}
+                {{ PolishPlural::format($course->lessons->count(), 'lekcja', 'lekcje', 'lekcji') }}
+            </p>
         </div>
 
-        @if ($lessons->isEmpty())
-            <div class="py-10 text-center">
-                <p class="text-gray-500">
-                    Ten kurs nie ma jeszcze żadnych lekcji.
-                </p>
-            </div>
-        @else
-            <div class="divide-y divide-gray-100">
+        <div class="divide-y divide-gray-100">
+            @foreach ($course->lessons as $index => $item)
+                @php
+                    $itemCompleted = $completedLessons->contains((int) $item->id);
+                    $isCurrent = (int) $item->id === (int) $lesson->id;
+                @endphp
 
-                @foreach ($lessons as $lesson)
+                <a href="{{ route('lessons.show', [$course, $item]) }}"
+                    class="flex items-start gap-3 p-4 transition border-l-4
+                    {{ $isCurrent
+                        ? '!border-l-indigo-600 bg-indigo-50'
+                        : '!border-l-gray-300 hover:bg-gray-50' }}">
+                        
+                    <div class="shrink-0 mt-0.5">
+                        @if ($itemCompleted)
+                            <x-heroicon-s-check-circle class="w-6 h-6 text-green-600" />
+                        @else
+                            <x-heroicon-o-play-circle class="w-6 h-6 text-gray-400" />
+                        @endif
+                    </div>
 
-                    @php
-                        $isCompleted = in_array(
-                            (int) $lesson->id,
-                            $completedLessonIds
-                        );
-
-                        $isLocked = !$canAccessNext;
-                    @endphp
-
-                    <div class="py-5 flex flex-col lg:flex-row lg:items-start gap-4">
-
-                        {{-- Pozycja --}}
-                        <div class="flex-shrink-0">
-                            <span class="flex items-center justify-center w-9 h-9 rounded-lg
-                                {{ $isCompleted
-                                    ? 'bg-green-50 text-green-700'
-                                    : ($isLocked
-                                        ? 'bg-gray-100 text-gray-400'
-                                        : 'bg-indigo-50 text-indigo-700') }}
-                                font-semibold">
-                                {{ $lesson->position }}
-                            </span>
-                        </div>
-
-                        {{-- Informacje o lekcji --}}
-                        <div class="flex-1 min-w-0">
-                            <h3 class="font-semibold text-gray-900">
-                                {{ $lesson->title }}
-                            </h3>
-
-                            <p class="mt-2 text-sm text-gray-600 line-clamp-3">
-                                {{ \Illuminate\Support\Str::limit(strip_tags($lesson->content), 200) }}
+                    <div class="min-w-0">
+                        @if ($course->requiredLessons->contains('id', $item->id))
+                            <p class="inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded bg-amber-50 text-amber-700">
+                                <x-heroicon-o-academic-cap class="w-4 h-4" />
+                                Wymagana do certyfikatu
                             </p>
-
-                            <p class="mt-2 text-xs text-gray-500">
-                                Przewidywany czas: {{ $lesson->estimated_time }} min
-                            </p>
-                        </div>
-
-                        {{-- Przyciski użytkownika --}}
-                        <div class="flex-shrink-0 lg:w-44">
-
-                            @if ($isLocked)
-
-                                <span class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-gray-100 text-gray-500 text-sm font-medium cursor-not-allowed">
-                                    <x-heroicon-o-lock-closed class="w-4 h-4" />
-                                    Ukończ poprzednią lekcję
-                                </span>
-
-                            @elseif ($isCompleted)
-
-                                <a href="{{ route('lessons.show', [$course, $lesson]) }}"
-                                   class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-green-100 text-green-700 hover:bg-green-200 text-sm font-medium transition">
-                                    <x-heroicon-s-check-circle class="w-5 h-5" />
-                                    Ukończone
-                                </a>
-
-                            @else
-
-                                <a href="{{ route('lessons.show', [$course, $lesson]) }}"
-                                   class="flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-sm font-medium transition">
-                                    <x-heroicon-o-play-circle class="w-5 h-5" />
-                                    Przejdź do lekcji
-                                </a>
-
-                            @endif
-
-                        </div>
-
-                        {{-- Akcje administratora --}}
-                        @if ($user->isAdmin())
-                            <div class="flex flex-row gap-2 lg:flex-col lg:w-32 flex-shrink-0">
-
-                                <x-lessons.create-lesson
-                                    :course="$course"
-                                    :lesson="$lesson"
-                                />
-
-                                @if ($lesson->trashed())
-                                    <x-lessons.restore-lesson
-                                        :course="$course"
-                                        :lesson="$lesson"
-                                    />
-                                @else
-                                    <x-lessons.delete-lesson
-                                        :course="$course"
-                                        :lesson="$lesson"
-                                    />
-                                @endif
-
-                                <x-lessons.force-delete-lesson
-                                    :course="$course"
-                                    :lesson="$lesson"
-                                />
-
-                            </div>
                         @endif
 
+                        <p class="text-xs text-gray-400 mb-1">
+                            Lekcja {{ $index + 1 }}
+                        </p>
+
+                        <p class="text-sm font-medium
+                            {{ $isCurrent ? 'text-indigo-700' : 'text-gray-800' }}">
+                            {{ $item->title }}
+                        </p>
+
+                        @if ($itemCompleted)
+                            <span class="text-xs text-green-600 mt-1 inline-block">
+                                Ukończono
+                            </span>
+                        @endif
                     </div>
-
-                    @php
-                        $canAccessNext = $canAccessNext && $isCompleted;
-                    @endphp
-
-                @endforeach
-            </div>
-        @endif
-    @endif
-</section>
+                </a>
+            @endforeach
+        </div>
+    </div>
+</aside>

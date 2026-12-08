@@ -1,3 +1,4 @@
+
 @php
     $lesson = $lesson ?? null;
     $isEditing = $lesson !== null;
@@ -8,17 +9,24 @@
 
     $modalName = $isEditing ? 'edit-lesson-' . $lesson->id : 'create-lesson';
 
-    $errorBag = $isEditing ? 'edit-lesson'.$lesson->id : 'lesson';
+    $errorBag = $isEditing ? 'editLesson' . $lesson->id : 'lesson';
+
+    $isRequiredForCertificate = $isEditing
+        ? $course->requiredLessons->contains('id', $lesson->id)
+        : false;
 @endphp
+
 <div>
-    {{-- Przycisk otwierający modal --}}
     <button
-        x-data=""z
+        type="button"
+        x-data
         x-on:click.prevent="$dispatch('open-modal', '{{ $modalName }}')"
-        class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+        class="w-full rounded-lg border-2 border-indigo-600 bg-white
+            px-2.5 py-1.5 text-xs font-semibold text-indigo-700
+            hover:bg-indigo-50 active:bg-indigo-200
+            transition-colors duration-200"
     >
         {{ $isEditing ? 'Edytuj lekcję' : 'Dodaj lekcję' }}
-
     </button>
 
     <x-modal :name="$modalName" focusable :show="$errors->getBag($errorBag)->any()">
@@ -29,11 +37,7 @@
                 </h2>
             </div>
 
-            <form
-                action="{{ $formAction }}"
-                method="POST"
-                novalidate
-            >
+            <form action="{{ $formAction }}" method="POST" novalidate>
                 @csrf
 
                 @if($isEditing)
@@ -44,14 +48,14 @@
 
                     {{-- Tytuł --}}
                     <div>
-                        <label for="lesson-title"
+                        <label for="lesson-title-{{ $lesson?->id ?? 'new' }}"
                             class="mb-2 block text-sm font-medium text-gray-700">
                             Tytuł lekcji
                         </label>
 
                         <input
                             type="text"
-                            id="lesson-title"
+                            id="lesson-title-{{ $lesson?->id ?? 'new' }}"
                             name="title"
                             value="{{ old('title', $lesson?->title) }}"
                             maxlength="150"
@@ -70,30 +74,30 @@
 
                     {{-- Treść --}}
                     <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                        <label class="mb-2 block text-sm font-medium text-gray-700">
                             Treść lekcji
                         </label>
 
                         <x-lessons.editor
                             name="content"
-                            :value="old('content', $lesson->content ?? '')"
+                            :value="old('content', $lesson?->content ?? '')"
                         />
 
-                        @error('content', 'lesson')
+                        @error('content', $errorBag)
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
                     </div>
 
                     {{-- Czas trwania --}}
                     <div>
-                        <label for="lesson-estimated-time"
+                        <label for="lesson-estimated-time-{{ $lesson?->id ?? 'new' }}"
                             class="mb-2 block text-sm font-medium text-gray-700">
                             Przewidywany czas (minuty)
                         </label>
 
                         <input
                             type="number"
-                            id="lesson-estimated-time"
+                            id="lesson-estimated-time-{{ $lesson?->id ?? 'new' }}"
                             name="estimated_time"
                             min="0"
                             value="{{ old('estimated_time', $lesson?->estimated_time ?? 0) }}"
@@ -111,14 +115,14 @@
 
                     {{-- Pozycja --}}
                     <div>
-                        <label for="lesson-position"
+                        <label for="lesson-position-{{ $lesson?->id ?? 'new' }}"
                             class="mb-2 block text-sm font-medium text-gray-700">
                             Pozycja lekcji
                         </label>
 
                         <input
                             type="number"
-                            id="lesson-position"
+                            id="lesson-position-{{ $lesson?->id ?? 'new' }}"
                             name="position"
                             min="1"
                             value="{{ old('position', $lesson?->position ?? $course->lessons->count() + 1) }}"
@@ -134,6 +138,28 @@
                         @enderror
                     </div>
 
+                    {{-- Wymaganie do ukończenia kursu --}}
+                    <div>
+                        <label class="flex items-start gap-3">
+                            <input
+                                type="checkbox"
+                                name="required_for_certificate"
+                                value="1"
+                                @checked(old('required_for_certificate', $isRequiredForCertificate))
+                                class="mt-1 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500"
+                            >
+
+                            <span>
+                                <span class="block text-sm font-medium text-gray-700">
+                                    Wymagana do ukończenia kursu
+                                </span>
+                                <span class="block text-sm text-gray-500">
+                                    Uczestnik musi ukończyć tę lekcję, aby spełnić wymagania kursu i otrzymać certyfikat.
+                                </span>
+                            </span>
+                        </label>
+                    </div>
+
                 </div>
 
                 <div class="mt-8 flex justify-end gap-3">
@@ -145,7 +171,7 @@
                     </x-secondary-button>
 
                     <x-primary-button>
-                        Dodaj lekcję
+                        {{ $isEditing ? 'Zapisz zmiany' : 'Dodaj lekcję' }}
                     </x-primary-button>
                 </div>
             </form>

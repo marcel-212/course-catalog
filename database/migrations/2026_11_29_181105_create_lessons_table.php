@@ -21,8 +21,6 @@ return new class extends Migration
             $table->unsignedInteger('position');
 
             $table->timestamps();
-
-            $table->unique(['course_id', 'position']);
         });
     }
 

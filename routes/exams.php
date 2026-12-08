@@ -18,4 +18,14 @@ Route::middleware('auth')->group(function () {
     
     Route::post('/courses/{course}/exams/{exam}/attempts/{attempt}/save', [ExamController::class, 'saveDraft'])
         ->name('exams.saveDraft');
+
+    Route::put('/courses/{course}/exams/{exam}', [ExamController::class, 'update'])
+        ->name('exams.update');
+
+    Route::delete('/courses/{course}/exams/{exam}', [ExamController::class, 'destroy'])
+        ->name('exams.destroy');
+
+    Route::patch('/courses/{course}/exams/{exam}/restore', [ExamController::class, 'restore'])
+        ->withTrashed()
+        ->name('exams.restore');
 });

@@ -174,6 +174,12 @@
                                 <h3 class="font-semibold text-gray-900 break-words">
                                     {{ $exam->title }}
                                 </h3>
+
+                                @if (auth()->user()->isAdmin())
+                                    <x-exams.create-exam
+                                        :course="$course"
+                                        :exam="$exam"/>
+                                @endif
                             </div>
 
                         </div>

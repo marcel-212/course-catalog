@@ -36,4 +36,12 @@ class Lesson extends Model
             'exam_required_lessons'
         )->withTimestamps();
     }
+
+    public function requiredByCourses(): BelongsToMany
+    {
+        return $this->belongsToMany(
+            Course::class,
+            'course_required_lessons'
+        )->withTimestamps();
+    }
 }

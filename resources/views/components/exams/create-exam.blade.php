@@ -1,19 +1,52 @@
-
-@props(['course'])
+@props([
+    'course',
+    'exam' => null,
+])
 
 @php
     $errorBag = $errors->getBag('exam');
-    $modalName = 'create-exam';
 
-    $initialQuestions = old('questions', [
-        [
-            'content' => '',
-            'answers' => [
-                ['content' => '', 'is_correct' => '1'],
-                ['content' => '', 'is_correct' => '0'],
+    $modalName = $exam
+        ? 'edit-exam-' . $exam->id
+        : 'create-exam';
+
+    $fieldPrefix = $exam
+        ? 'exam-' . $exam->id
+        : 'new-exam';
+
+    $initialQuestions = old('questions', $exam
+        ? $exam->questions->map(fn ($question) => [
+            'content' => $question->content,
+            'answers' => $question->answers->map(fn ($answer) => [
+                'content' => $answer->content,
+                'is_correct' => $answer->is_correct ? '1' : '0',
+            ])->values()->all(),
+        ])->values()->all()
+        : [
+            [
+                'content' => '',
+                'answers' => [
+                    ['content' => '', 'is_correct' => '1'],
+                    ['content' => '', 'is_correct' => '0'],
+                ],
             ],
-        ],
-    ]);
+        ]
+    );
+
+    $selectedLessons = old(
+        'required_lessons',
+        $exam ? $exam->requiredLessons->pluck('id')->all() : []
+    );
+
+    $selectedExams = old(
+        'required_exams',
+        $exam ? $exam->requiredExams->pluck('id')->all() : []
+    );
+
+    $requiredForCertificate = old(
+        'required_for_certificate',
+        $exam ? $course->requiredExams->contains('id', $exam->id) : false
+    );
 @endphp
 
 <div x-data="examForm()">
@@ -22,7 +55,7 @@
         x-on:click.prevent="$dispatch('open-modal', '{{ $modalName }}')"
         class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
     >
-        Dodaj egzamin
+        {{ $exam ? 'Edytuj egzamin' : 'Dodaj egzamin' }}
     </button>
 
     <x-modal
@@ -33,16 +66,22 @@
         <div class="max-h-[90vh] overflow-y-auto p-6">
             <div class="mb-6">
                 <h2 class="text-2xl font-bold text-gray-900">
-                    Dodaj nowy egzamin
+                    {{ $exam ? 'Edytuj egzamin' : 'Dodaj nowy egzamin' }}
                 </h2>
             </div>
 
             <form
-                action="{{ route('exams.store', $course) }}"
+                action="{{ $exam
+                    ? route('exams.update', [$course, $exam])
+                    : route('exams.store', $course) }}"
                 method="POST"
                 novalidate
             >
                 @csrf
+
+                @if($exam)
+                    @method('PUT')
+                @endif
 
                 @if($errorBag->any())
                 <div class="mb-5 rounded-lg bg-red-50 p-4 text-sm text-red-700">
@@ -62,15 +101,15 @@
 
                     {{-- Tytuł --}}
                     <div>
-                        <label for="exam-title" class="mb-2 block text-sm font-medium text-gray-700">
+                        <label for="{{ $fieldPrefix }}-title" class="mb-2 block text-sm font-medium text-gray-700">
                             Tytuł egzaminu
                         </label>
 
                         <input
                             type="text"
-                            id="exam-title"
+                            id="{{ $fieldPrefix }}-title"
                             name="title"
-                            value="{{ old('title') }}"
+                            value="{{ old('title', $exam?->title) }}"
                             maxlength="150"
                             placeholder="Np. Egzamin końcowy"
                             @class([
@@ -87,17 +126,17 @@
 
                     {{-- Opis --}}
                     <div>
-                        <label for="exam-description" class="mb-2 block text-sm font-medium text-gray-700">
+                        <label for="{{ $fieldPrefix }}-description" class="mb-2 block text-sm font-medium text-gray-700">
                             Opis egzaminu
                         </label>
 
                         <textarea
-                            id="exam-description"
+                            id="{{ $fieldPrefix }}-description"
                             name="description"
                             rows="3"
                             placeholder="Opis egzaminu..."
                             class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        >{{ old('description') }}</textarea>
+                        >{{ old('description', $exam?->description) }}</textarea>
 
                         @error('description', 'exam')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
@@ -106,17 +145,17 @@
 
                     {{-- Próg zaliczenia --}}
                     <div>
-                        <label for="exam-passing-percentage" class="mb-2 block text-sm font-medium text-gray-700">
+                        <label for="{{ $fieldPrefix }}-passing-percentage" class="mb-2 block text-sm font-medium text-gray-700">
                             Minimalny próg zaliczenia (%)
                         </label>
 
                         <input
                             type="number"
-                            id="exam-passing-percentage"
+                            id="{{ $fieldPrefix }}-passing-percentage"
                             name="passing_percentage"
                             min="0"
                             max="100"
-                            value="{{ old('passing_percentage', 60) }}"
+                            value="{{ old('passing_percentage', $exam?->passing_percentage ?? 60) }}"
                             class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                         >
 
@@ -127,16 +166,16 @@
 
                     {{-- Pozycja egzaminu --}}
                     <div>
-                        <label for="exam-position" class="mb-2 block text-sm font-medium text-gray-700">
+                        <label for="{{ $fieldPrefix }}-position" class="mb-2 block text-sm font-medium text-gray-700">
                             Pozycja egzaminu
                         </label>
 
                         <input
                             type="number"
-                            id="exam-position"
+                            id="{{ $fieldPrefix }}-position"
                             name="position"
                             min="1"
-                            value="{{ old('position', $course->exams->count() + 1) }}"
+                            value="{{ old('position', $exam?->position ?? ($course->exams->count() + 1)) }}"
                             class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                         >
 
@@ -158,7 +197,7 @@
                                         type="checkbox"
                                         name="required_lessons[]"
                                         value="{{ $lesson->id }}"
-                                        @checked(in_array($lesson->id, old('required_lessons', [])))
+                                        @checked(in_array($lesson->id, $selectedLessons))
                                         class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                     >
 
@@ -183,13 +222,13 @@
                         </h3>
 
                         <div class="space-y-2 rounded-xl border border-gray-200 p-4">
-                            @forelse($course->exams as $requiredExam)
+                            @forelse($course->exams->where('id', '!=', $exam?->id) as $requiredExam)
                                 <label class="flex items-center gap-2 text-sm text-gray-700">
                                     <input
                                         type="checkbox"
                                         name="required_exams[]"
                                         value="{{ $requiredExam->id }}"
-                                        @checked(in_array($requiredExam->id, old('required_exams', [])))
+                                        @checked(in_array($requiredExam->id, $selectedExams))
                                         class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
                                     >
 
@@ -205,6 +244,27 @@
                         @error('required_exams', 'exam')
                             <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                         @enderror
+                    </div>
+
+                    {{-- Wymaganie do certyfikatu --}}
+                    <div class="rounded-xl border border-gray-200 p-4">
+                        <label class="flex items-center gap-3">
+                            <input
+                                type="checkbox"
+                                name="required_for_certificate"
+                                value="1"
+                                @checked((bool) $requiredForCertificate)
+                                class="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                            >
+
+                            <span class="text-sm font-medium text-gray-700">
+                                Egzamin wymagany do uzyskania certyfikatu
+                            </span>
+                        </label>
+
+                        <p class="mt-2 text-sm text-gray-500">
+                            Użytkownik będzie musiał zdać ten egzamin, aby ukończyć kurs i uzyskać certyfikat.
+                        </p>
                     </div>
 
                     {{-- Pytania --}}
@@ -361,7 +421,7 @@
                     </x-secondary-button>
 
                     <x-primary-button>
-                        Dodaj egzamin
+                        {{ $exam ? 'Zapisz zmiany' : 'Dodaj egzamin' }}
                     </x-primary-button>
                 </div>
             </form>

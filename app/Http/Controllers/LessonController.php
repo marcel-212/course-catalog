@@ -4,9 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Services\CourseCompletionService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Mews\Purifier\Facades\Purifier;
@@ -48,6 +50,7 @@ class LessonController extends Controller
                     ->where('course_id', $course->id)
                     ->withoutTrashed()
             ],
+            'required_for_certificate' => ['nullable', 'boolean'],
         ], [
             'title.required' => 'Podaj tytuł lekcji.',
             'title.max' => 'Tytuł lekcji nie może przekraczać 150 znaków.',
@@ -59,12 +62,22 @@ class LessonController extends Controller
             'position.integer' => 'Pozycja musi być liczbą całkowitą.',
             'position.min' => 'Pozycja musi wynosić co najmniej 1.',
             'position.unique' => 'Podana pozycja jest już zajęta przez inną lekcję.',
+            'required_for_certificate.boolean' => 'Nieprawidłowa wartość wymagania ukończenia kursu.',
         ]);
+
+        $requiredForCertificate = $request->boolean('required_for_certificate');
+        unset($validated['required_for_certificate']);
 
         $validated['content'] = Purifier::clean($validated['content']);
 
         try{
-            $course->lessons()->create($validated);
+            DB::transaction(function () use ($course, $validated, $requiredForCertificate) {
+                $lesson = $course->lessons()->create($validated);
+
+                if($requiredForCertificate) {
+                    $course->requiredLessons()->syncWithoutDetaching($lesson->id);
+                }
+            });
         } catch (QueryException $e) {
             report($e);
 
@@ -99,7 +112,8 @@ class LessonController extends Controller
 
         try {
             $course->load([
-                'lessons' => fn ($query) => $query->orderBy('position')
+                'lessons',
+                'requiredLessons',
             ]);
 
             $completedLessons = $user->lessons()
@@ -108,26 +122,6 @@ class LessonController extends Controller
                 ->pluck('lessons.id')
                 ->map(fn ($id) => (int) $id)
                 ->toArray();
-
-            // Sprawdzenie kolejności lekcji
-            if (!$user->isAdmin()) {
-                $previousLessons = $course->lessons
-                    ->filter(fn ($item) => $item->position < $lesson->position);
-
-                $allPreviousCompleted = $previousLessons->every(
-                    fn ($item) => in_array((int) $item->id, $completedLessons)
-                );
-
-                if (!$allPreviousCompleted) {
-                    $nextAvailableLesson = $course->lessons->first(
-                        fn ($item) => !in_array((int) $item->id, $completedLessons)
-                    );
-
-                    return redirect()
-                        ->route('lessons.show', [$course, $nextAvailableLesson])
-                        ->with('warning', 'Najpierw ukończ poprzednie lekcje.');
-                }
-            }
 
             return view('lessons.show', compact(
                 'course',
@@ -154,7 +148,7 @@ class LessonController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Course $course, Lesson $lesson)
+    public function update(CourseCompletionService $completionService, Request $request, Course $course, Lesson $lesson)
     {
         if (!auth()->user()->isAdmin()) {
             return redirect()->back()
@@ -179,7 +173,8 @@ class LessonController extends Controller
                     ->where('course_id', $course->id)
                     ->ignore($lesson->id)
                     ->withoutTrashed(),
-            ]
+            ],
+            'required_for_certificates' => ['nullable', 'boolean'],
         ], [
             'title.required' => 'Podaj tytuł lekcji.',
             'title.max' => 'Tytuł lekcji nie może przekraczać 150 znaków.',
@@ -191,12 +186,34 @@ class LessonController extends Controller
             'position.integer' => 'Pozycja musi być liczbą całkowitą.',
             'position.min' => 'Pozycja musi wynosić co najmniej 1.',
             'position.unique' => 'Podana pozycja jest już zajęta przez inną lekcję.',
+            'required_for_certificate.boolean' => 'Nieprawidłowa wartość wymagania ukończenia kursu.',
         ]);
+
+        $requiredForCertificate = $request->boolean('required_for_certificate');
+        unset($validated['required_for_certificate']);
 
         $validated['content'] = Purifier::clean($validated['content']);
 
         try {
-            $lesson->update($validated);
+            DB::transaction(function () use (
+                $lesson,
+                $course,
+                $validated,
+                $requiredForCertificate,
+                $completionService
+            ) {
+                $lesson->update($validated);
+
+                if ($requiredForCertificate) {
+                    $course->requiredLessons()->syncWithoutDetaching([$lesson->id]);
+                } else {
+                    $course->requiredLessons()->detach($lesson->id);
+                }
+
+                foreach ($course->users()->get() as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
         } catch (QueryException $e) {
             report($e);
 
@@ -213,7 +230,7 @@ class LessonController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Course $course, Lesson $lesson): RedirectResponse
+    public function destroy(CourseCompletionService $completionService, Course $course, Lesson $lesson): RedirectResponse
     {
         if (!auth()->user()->isAdmin()) {
             return redirect()->back()
@@ -230,7 +247,15 @@ class LessonController extends Controller
         }
 
         try {
-            $lesson->delete();
+            DB::transaction(function () use ($lesson, $course, $completionService) {
+                $lesson->delete();
+
+                $users = $course->users()->get();
+
+                foreach ($users as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
         } catch (QueryException $e) {
             report($e);
 
@@ -244,7 +269,7 @@ class LessonController extends Controller
     }
 
 
-    public function restore(Course $course, Lesson $lesson): RedirectResponse
+    public function restore(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
     {
         if (!auth()->user()->isAdmin()) {
             return redirect()->back()
@@ -261,12 +286,20 @@ class LessonController extends Controller
         }
 
         try {
-            $lesson->restore();
+            DB::transaction(function () use ($lesson, $course, $completionService) {
+                $lesson->restore();
+
+                $users = $course->users()->get();
+
+                foreach ($users as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
         } catch (QueryException $e) {
             report($e);
 
             return redirect()->back()
-                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się przywrócić lekcji.');
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się zarchiwizować lekcji.');
         }
 
         return redirect()

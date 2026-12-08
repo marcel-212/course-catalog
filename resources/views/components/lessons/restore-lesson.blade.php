@@ -9,7 +9,7 @@
 
     <button
         type="submit"
-        class="w-full px-3 py-2 text-sm font-medium text-green-700 bg-green-50 hover:bg-green-100 rounded-lg transition"
+        class="w-full px-2.5 py-1.5 text-xs font-semibold text-green-700 bg-white border-2 border-green-600 hover:bg-green-50 active:bg-green-200 rounded-lg transition-colors duration-200"
     >
         Przywróć
     </button>

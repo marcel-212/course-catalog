@@ -39,7 +39,10 @@ class Course extends Model
 
     public function lessons(): HasMany
     {
-        return $this->hasMany(Lesson::class)->orderBy('position');
+        return $this->hasMany(Lesson::class)
+            ->orderBy('position')
+            ->orderBy('title')
+            ->orderBy('id');
     }
 
     public function users(): BelongsToMany
@@ -51,6 +54,21 @@ class Course extends Model
 
     public function exams(): HasMany
     {
-        return $this->hasMany(Exam::class)->orderBy('position');
+        return $this->hasMany(Exam::class)
+            ->orderBy('position')
+            ->orderBy('title')
+            ->orderBy('id');
+    }
+
+    public function requiredLessons(): BelongsToMany
+    {
+        return $this->belongsToMany(Lesson::class, 'course_required_lessons')
+            ->withTimestamps();
+    }
+
+    public function requiredExams(): BelongsToMany
+    {
+        return $this->belongsToMany(Exam::class, 'course_required_exams')
+            ->withTimestamps();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Services\CourseCompletionService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 
@@ -40,7 +41,7 @@ class CourseEnrollmentController extends Controller
             ->with('success', 'Zapisano na kurs: '.$course->name);
     }
 
-    public function toggleLesson(Course $course, Lesson $lesson): RedirectResponse
+    public function toggleLesson(CourseCompletionService $completionService, Course $course, Lesson $lesson): RedirectResponse
     {
         $user = auth()->user();
 
@@ -64,6 +65,8 @@ class CourseEnrollmentController extends Controller
                     'completed_at' => !$isCompleted ? now() : null,
                 ],
             ]);
+
+            $completionService->refresh($user, $course);
         } catch (QueryException $e) {
             report($e);
 

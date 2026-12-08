@@ -9,7 +9,10 @@
 
     <button
         type="submit"
-        class="w-full px-3 py-2 text-sm font-medium text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition"
+        class="w-full px-2.5 py-1.5 text-xs font-semibold
+               text-orange-700 bg-white border-2 border-orange-600
+               hover:bg-orange-50 active:bg-orange-200
+               rounded-lg transition-colors duration-200"
     >
         Archiwizuj
     </button>

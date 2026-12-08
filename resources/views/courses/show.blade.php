@@ -4,6 +4,9 @@
         <div class="flex flex-col lg:flex-row gap-6">
             {{-- Informacje o kursie --}}
             <div class="w-full {{ auth()->user()->isAdmin() ? 'lg:w-2/3' : 'w-full' }} bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
+                <div>
+                    <x-certificates.course :course="$course" />
+                </div>
 
                 {{-- Kategoria i poziom trudności --}}
                 <div class="flex flex-wrap items-center gap-3 mb-5">
@@ -130,7 +133,7 @@
         />
 
         {{-- Sekcja lekcji --}}
-        <x-lessons.lesson-list 
+        <x-courses.lesson-list 
             :lessons="$course->lessons"
             :course="$course"
         />

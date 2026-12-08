@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Course;
 use App\Models\Exam;
 use App\Models\ExamAttempt;
+use App\Models\User;
+use App\Services\CourseCompletionService;
 use DB;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -55,10 +57,28 @@ class ExamController extends Controller
 
             // Pobranie ostatniej niedokończonej próby.
             $attempt = $user->examAttempts()
+                ->with('answers')
                 ->where('exam_id', $exam->id)
-                ->whereNull('completed_at')
+                ->whereNotNull('completed_at')
                 ->latest('id')
                 ->first();
+
+            // Automatyczne zakończenie próby, jeśli upłynął czas.
+            if ($attempt) {
+                $deadline = $attempt->started_at
+                    ->copy()
+                    ->addMinutes($attempt->duration_minutes);
+
+                if (now()->greaterThanOrEqualTo($deadline)) {
+                    $this->finishAttempt($exam, $attempt);
+
+                    // Ponowne pobranie próby już po ocenieniu.
+                    $attempt = $user->examAttempts()
+                        ->where('exam_id', $exam->id)
+                        ->whereKey($attempt->id)
+                        ->first();
+                }
+            }
 
             if (!$attempt) {
                 $attempt = $user->examAttempts()
@@ -129,11 +149,6 @@ class ExamController extends Controller
                 },
             ]);
 
-            // Odpowiedzi zapisane w zakończonej próbie.
-            if ($attempt && $attempt->completed_at !== null) {
-                $attempt->load('answers');
-            }
-
             return view('exams.show', compact(
                 'course',
                 'exam',
@@ -164,8 +179,10 @@ class ExamController extends Controller
             return back()->with('error', 'Egzamin nie należy do tego kursu.');
         }
 
-        if ((int) $attempt->exam_id !== (int) $exam->id ||
-            (int) $attempt->user_id !== (int) $user->id) {
+        if (
+            (int) $attempt->exam_id !== (int) $exam->id ||
+            (int) $attempt->user_id !== (int) $user->id
+        ) {
             return back()->with('error', 'Nieprawidłowe podejście do egzaminu.');
         }
 
@@ -181,144 +198,23 @@ class ExamController extends Controller
         ]);
 
         try {
-            DB::transaction(function () use ($exam, $attempt, $validated, $user) {
-
-                $lockedAttempt = ExamAttempt::whereKey($attempt->id)
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
-                if ($lockedAttempt->completed_at !== null) {
-                    throw new \RuntimeException('Egzamin został już zakończony.');
-                }
-
-                $questions = $exam->questions()
-                    ->with('answers')
-                    ->get();
-
-                // obsluga timera
-                $deadline = $lockedAttempt->started_at
-                    ->copy()
-                    ->addMinutes($lockedAttempt->duration_minutes);
-
-                $timeExpired = now()->greaterThanOrEqualTo($deadline);
-
-                $submittedAnswers = $timeExpired ? ($lockedAttempt->answers_draft ?? []) : ($validated['answers'] ?? []);
-
-                $correctAnswers = 0;
-                $totalQuestions = $questions->count();
-
-                foreach ($questions as $question) {
-
-                    $selectedAnswerId = $submittedAnswers[$question->id] ?? null;
-
-                    $selectedAnswer = null;
-
-                    if ($selectedAnswerId !== null) {
-                        $selectedAnswer = $question->answers->first(
-                            fn ($answer) => (int) $answer->id === (int) $selectedAnswerId
-                        );
-
-                        if (!$selectedAnswer) {
-                            throw ValidationException::withMessages([
-                                'answers' => 'Przesłano nieprawidłową odpowiedź. Odśwież stronę i spróbuj ponownie.',
-                            ]);
-                        }
-                    }
-
-                    // Kopia wszystkich odpowiedzi, również poprawnych.
-                    $answersSnapshot = $question->answers->map(fn ($answer) => [
-                        'id' => $answer->id,
-                        'content' => $answer->content,
-                        'is_correct' => (bool) $answer->is_correct,
-                    ])->values()->toArray();
-
-                    $isCorrect = $selectedAnswer !== null
-                        && $selectedAnswer->is_correct;
-
-                    if ($isCorrect) {
-                        $correctAnswers++;
-                    }
-
-                    $lockedAttempt->answers()->create([
-                        'exam_question_id' => $question->id,
-                        'exam_answer_id' => $selectedAnswer?->id,
-                        'question_content' => $question->content,
-                        'answer_content' => $selectedAnswer?->content,
-                        'is_correct' => $isCorrect,
-                        'answers_snapshot' => $answersSnapshot,
-                    ]);
-                }
-
-                $percentage = $totalQuestions > 0
-                    ? round(($correctAnswers / $totalQuestions) * 100, 2)
-                    : 0;
-
-                $passed = $percentage >= $exam->passing_percentage;
-                $completedAt = now();
-
-                // Ostatnie podejście, które zakończyło poprzednią serię.
-                $lastCooldownAttempt = $user->examAttempts()
-                    ->where('exam_id', $exam->id)
-                    ->whereNotNull('cooldown_until')
-                    ->latest('completed_at')
-                    ->first();
-
-                // Liczymy zakończone podejścia w aktualnej serii.
-                $attemptsQuery = $user->examAttempts()
-                    ->where('exam_id', $exam->id)
-                    ->whereNotNull('completed_at');
-
-                if ($lastCooldownAttempt) {
-                    $attemptsQuery->where(
-                        'completed_at',
-                        '>',
-                        $lastCooldownAttempt->cooldown_until
-                    );
-                }
-
-                // Dodajemy aktualnie kończone podejście.
-                $attemptsInCycle = $attemptsQuery->count() + 1;
-
-                // Przerwa jest potrzebna tylko wtedy, gdy użytkownik nie zdał
-                // i wykorzystał wszystkie dostępne podejścia.
-                $cooldownUntil = (!$passed && $attemptsInCycle >= (int) $exam->max_attempts)
-                    ? $completedAt->copy()->addHours(24)
-                    : null;
-
-                $lockedAttempt->update([
-                    'correct_answers' => $correctAnswers,
-                    'total_questions' => $totalQuestions,
-                    'percentage' => $percentage,
-                    'passed' => $passed,
-                    'completed_at' => $completedAt,
-                    'cooldown_until' => $cooldownUntil,
-                ]);
-            });
-
+            $this->finishAttempt(
+                $exam,
+                $attempt,
+                $validated['answers'] ?? []
+            );
         } catch (QueryException $e) {
-            // dd([
-            //         'message' => $e->getMessage(),
-            //         'sql' => $e->getSql(),
-            //         'bindings' => $e->getBindings(),
-            //     ]);    
             report($e);
 
             return back()
                 ->withInput()
                 ->with('error', 'Wystąpił błąd bazy danych podczas sprawdzania egzaminu.');
-
-        } catch (\RuntimeException $e) {
-            
-            return redirect()
-                ->route('exams.show', [$course, $exam])
-                ->with('warning', $e->getMessage());
         }
 
         return redirect()
             ->route('exams.show', [$course, $exam])
             ->with('success', 'Egzamin został zakończony i oceniony.');
     }
-
     
     public function start(Course $course, Exam $exam): RedirectResponse
     {
@@ -466,6 +362,7 @@ class ExamController extends Controller
             'title' => ['required', 'string', 'max:150'],
             'description' => ['nullable', 'string'],
             'passing_percentage' => ['required', 'integer', 'min:0', 'max:100'],
+            'required_for_certificate' => ['nullable', 'boolean'],
             'position' => [
                 'required',
                 'integer',
@@ -545,13 +442,17 @@ class ExamController extends Controller
         $validated = $validator->validated();
 
         try {
-            DB::transaction(function () use ($course, $validated) {
+            DB::transaction(function () use ($course, $validated, $request) {
                 $exam = $course->exams()->create([
                     'title' => $validated['title'],
                     'description' => $validated['description'] ?? null,
                     'passing_percentage' => $validated['passing_percentage'],
                     'position' => $validated['position'],
                 ]);
+
+                if ($request->boolean('required_for_certificate')) {
+                    $course->requiredExams()->syncWithoutDetaching([$exam->id]);
+                }
 
                 // Wymagane lekcje
                 $exam->requiredLessons()->sync(
@@ -678,5 +579,358 @@ class ExamController extends Controller
         }
 
         return response()->json(['saved' => true]);
+    }
+
+    public function update(
+        Request $request,
+        Course $course,
+        Exam $exam
+    ): RedirectResponse {
+        if (!auth()->user()->isAdmin()) {
+            return back()->with('error', 'Nie masz uprawnień do edycji egzaminów.');
+        }
+
+        if ((int) $exam->course_id !== (int) $course->id) {
+            return back()->with('error', 'Egzamin nie należy do tego kursu.');
+        }
+
+        $validator = Validator::make($request->all(), [
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string'],
+            'passing_percentage' => ['required', 'integer', 'min:0', 'max:100'],
+            'required_for_certificate' => ['nullable', 'boolean'],
+            'position' => [
+                'required',
+                'integer',
+                'min:1',
+                Rule::unique('exams', 'position')
+                    ->where('course_id', $course->id)
+                    ->withoutTrashed()
+                    ->ignore($exam->id),
+            ],
+
+            'required_lessons' => ['nullable', 'array'],
+            'required_lessons.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('lessons', 'id')
+                    ->where('course_id', $course->id)
+                    ->whereNull('deleted_at'),
+            ],
+
+            'required_exams' => ['nullable', 'array'],
+            'required_exams.*' => [
+                'integer',
+                'distinct',
+                Rule::exists('exams', 'id')
+                    ->where('course_id', $course->id)
+                    ->whereNull('deleted_at')
+                    ->whereNot('id', $exam->id),
+            ],
+
+            'questions' => ['required', 'array', 'min:1'],
+            'questions.*.content' => ['required', 'string'],
+            'questions.*.position' => ['required', 'integer', 'min:1', 'distinct'],
+            'questions.*.answers' => ['required', 'array', 'min:2', 'max:6'],
+            'questions.*.answers.*.content' => ['required', 'string'],
+            'questions.*.correct_answer' => ['required', 'integer', 'min:0'],
+        ], [
+            'title.required' => 'Podaj tytuł egzaminu.',
+            'title.max' => 'Tytuł egzaminu nie może przekraczać 150 znaków.',
+            'passing_percentage.required' => 'Podaj minimalny próg zaliczenia.',
+            'passing_percentage.integer' => 'Próg zaliczenia musi być liczbą całkowitą.',
+            'passing_percentage.min' => 'Próg zaliczenia nie może być mniejszy niż 0%.',
+            'passing_percentage.max' => 'Próg zaliczenia nie może przekraczać 100%.',
+            'position.required' => 'Podaj pozycję egzaminu.',
+            'position.unique' => 'Podana pozycja jest już zajęta.',
+            'questions.required' => 'Dodaj przynajmniej jedno pytanie.',
+            'questions.min' => 'Egzamin musi zawierać przynajmniej jedno pytanie.',
+            'questions.*.content.required' => 'Podaj treść każdego pytania.',
+            'questions.*.answers.required' => 'Dodaj odpowiedzi do każdego pytania.',
+            'questions.*.answers.min' => 'Każde pytanie musi mieć minimum 2 odpowiedzi.',
+            'questions.*.answers.max' => 'Każde pytanie może mieć maksymalnie 6 odpowiedzi.',
+            'questions.*.answers.*.content.required' => 'Uzupełnij treść każdej odpowiedzi.',
+            'questions.*.correct_answer.required' => 'Zaznacz poprawną odpowiedź.',
+        ]);
+
+        $validator->after(function ($validator) use ($request) {
+            foreach ($request->input('questions', []) as $index => $question) {
+                $answers = $question['answers'] ?? [];
+                $correctAnswer = $question['correct_answer'] ?? null;
+
+                if (
+                    !is_numeric($correctAnswer) ||
+                    !array_key_exists((int) $correctAnswer, $answers)
+                ) {
+                    $validator->errors()->add(
+                        "questions.$index.correct_answer",
+                        'Wybierz poprawną odpowiedź.'
+                    );
+                }
+            }
+        });
+
+        if ($validator->fails()) {
+            return back()
+                ->withErrors($validator, 'exam')
+                ->withInput();
+        }
+
+        $validated = $validator->validated();
+
+        try {
+            DB::transaction(function () use ($exam, $validated, $course, $request) {
+                $exam->update([
+                    'title' => $validated['title'],
+                    'description' => $validated['description'] ?? null,
+                    'passing_percentage' => $validated['passing_percentage'],
+                    'position' => $validated['position'],
+                ]);
+
+                if ($request->boolean('required_for_certificate')) {
+                    $course->requiredExams()->syncWithoutDetaching([$exam->id]);
+                } else {
+                    $course->requiredExams()->detach($exam->id);
+                }
+
+                $exam->requiredLessons()->sync(
+                    $validated['required_lessons'] ?? []
+                );
+
+                $exam->requiredExams()->sync(
+                    $validated['required_exams'] ?? []
+                );
+
+                $exam->attempts()
+                    ->whereNull('completed_at')
+                    ->delete();
+
+                // Usunięcie dotychczasowych pytań i odpowiedzi.
+                $exam->questions()->delete();
+
+                // Utworzenie aktualnej struktury egzaminu.
+                foreach ($validated['questions'] as $questionData) {
+                    $question = $exam->questions()->create([
+                        'content' => $questionData['content'],
+                        'position' => $questionData['position'],
+                    ]);
+
+                    foreach ($questionData['answers'] as $answerIndex => $answerData) {
+                        $question->answers()->create([
+                            'content' => $answerData['content'],
+                            'is_correct' => (int) $questionData['correct_answer'] === $answerIndex,
+                        ]);
+                    }
+                }
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return back()
+                ->withInput()
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się zaktualizować egzaminu.');
+        }
+
+        return redirect()
+            ->route('courses.show', $course)
+            ->with('success', 'Egzamin został zaktualizowany.');
+    }
+
+    public function destroy(
+        CourseCompletionService $completionService,
+        Course $course,
+        Exam $exam
+    ): RedirectResponse {
+        if (!auth()->user()->isAdmin()) {
+            return redirect()->back()
+                ->with('error', 'Nie masz uprawnień do archiwizowania egzaminów.');
+        }
+
+        if ((int) $exam->course_id !== (int) $course->id) {
+            abort(404);
+        }
+
+        if ($exam->trashed()) {
+            return redirect()->back()
+                ->with('warning', 'Ten egzamin jest już zarchiwizowany.');
+        }
+
+        try {
+            DB::transaction(function () use ($exam, $course, $completionService) {
+                $exam->delete();
+
+                foreach ($course->users()->get() as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect()->back()
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się zarchiwizować egzaminu.');
+        }
+
+        return redirect()
+            ->route('courses.show', $course)
+            ->with('success', 'Egzamin został zarchiwizowany.');
+    }
+    
+    public function restore(
+        CourseCompletionService $completionService,
+        Course $course,
+        Exam $exam
+    ): RedirectResponse {
+        if (!auth()->user()->isAdmin()) {
+            return redirect()->back()
+                ->with('error', 'Nie masz uprawnień do przywracania egzaminów.');
+        }
+
+        if ((int) $exam->course_id !== (int) $course->id) {
+            abort(404);
+        }
+
+        if (!$exam->trashed()) {
+            return redirect()->back()
+                ->with('warning', 'Ten egzamin nie jest zarchiwizowany.');
+        }
+
+        try {
+            DB::transaction(function () use ($exam, $course, $completionService) {
+                $exam->restore();
+
+                foreach ($course->users()->get() as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect()->back()
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się przywrócić egzaminu.');
+        }
+
+        return redirect()
+            ->route('courses.show', $course)
+            ->with('success', 'Egzamin został przywrócony.');
+    }
+
+
+    private function finishAttempt(
+        Exam $exam,
+        ExamAttempt $attempt,
+        ?array $submittedAnswers = null
+    ): void {
+        DB::transaction(function () use ($exam, $attempt, $submittedAnswers) {
+
+            $lockedAttempt = ExamAttempt::whereKey($attempt->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ($lockedAttempt->completed_at !== null) {
+                return;
+            }
+
+            $deadline = $lockedAttempt->started_at
+                ->copy()
+                ->addMinutes($lockedAttempt->duration_minutes);
+
+            $timeExpired = now()->greaterThanOrEqualTo($deadline);
+
+            // Po upływie czasu zawsze korzystamy z odpowiedzi zapisanych w bazie.
+            $answers = $timeExpired
+                ? ($lockedAttempt->answers_draft ?? [])
+                : ($submittedAnswers ?? []);
+
+            $questions = $exam->questions()
+                ->with('answers')
+                ->get();
+
+            $correctAnswers = 0;
+            $totalQuestions = $questions->count();
+
+            foreach ($questions as $question) {
+                $selectedAnswerId = $answers[$question->id] ?? null;
+
+                $selectedAnswer = null;
+
+                if ($selectedAnswerId !== null) {
+                    $selectedAnswer = $question->answers->first(
+                        fn ($answer) => (int) $answer->id === (int) $selectedAnswerId
+                    );
+
+                    if (!$selectedAnswer) {
+                        throw ValidationException::withMessages([
+                            'answers' => 'Przesłano nieprawidłową odpowiedź.',
+                        ]);
+                    }
+                }
+
+                $answersSnapshot = $question->answers->map(fn ($answer) => [
+                    'id' => $answer->id,
+                    'content' => $answer->content,
+                    'is_correct' => (bool) $answer->is_correct,
+                ])->values()->toArray();
+
+                $isCorrect = $selectedAnswer !== null
+                    && $selectedAnswer->is_correct;
+
+                if ($isCorrect) {
+                    $correctAnswers++;
+                }
+
+                $lockedAttempt->answers()->create([
+                    'exam_question_id' => $question->id,
+                    'exam_answer_id' => $selectedAnswer?->id,
+                    'question_content' => $question->content,
+                    'answer_content' => $selectedAnswer?->content,
+                    'is_correct' => $isCorrect,
+                    'answers_snapshot' => $answersSnapshot,
+                ]);
+            }
+
+            $percentage = $totalQuestions > 0
+                ? round(($correctAnswers / $totalQuestions) * 100, 2)
+                : 0;
+
+            $passed = $percentage >= $exam->passing_percentage;
+            $completedAt = now();
+
+            $lastCooldownAttempt = ExamAttempt::where('user_id', $lockedAttempt->user_id)
+                ->where('exam_id', $exam->id)
+                ->whereNotNull('cooldown_until')
+                ->latest('completed_at')
+                ->first();
+
+            $attemptsQuery = ExamAttempt::where('user_id', $lockedAttempt->user_id)
+                ->where('exam_id', $exam->id)
+                ->whereNotNull('completed_at');
+
+            if ($lastCooldownAttempt) {
+                $attemptsQuery->where(
+                    'completed_at',
+                    '>',
+                    $lastCooldownAttempt->cooldown_until
+                );
+            }
+
+            $attemptsInCycle = $attemptsQuery->count() + 1;
+
+            $cooldownUntil = (!$passed && $attemptsInCycle >= (int) $exam->max_attempts)
+                ? $completedAt->copy()->addHours(24)
+                : null;
+
+            $lockedAttempt->update([
+                'correct_answers' => $correctAnswers,
+                'total_questions' => $totalQuestions,
+                'percentage' => $percentage,
+                'passed' => $passed,
+                'completed_at' => $completedAt,
+                'cooldown_until' => $cooldownUntil,
+            ]);
+
+            $user = User::findOrFail($lockedAttempt->user_id);
+            app(CourseCompletionService::class)
+                ->refresh($user, $exam->course);
+        });
     }
 }

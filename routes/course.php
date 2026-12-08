@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CourseController;
 use App\Http\Controllers\CourseEnrollmentController;
 use Illuminate\Support\Facades\Route;
@@ -34,4 +35,8 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/courses/{course}/enroll', [CourseEnrollmentController::class, 'store'])
         ->name('courses.enroll');
+
+        
+    Route::get('/courses/{course}/certificate', [CertificateController::class, 'download'])
+        ->name('courses.certificate');
 });

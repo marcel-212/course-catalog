@@ -136,10 +136,17 @@ class CourseController extends Controller
         }
 
         try{
-            $course->load([
-                'category',
-                'lessons' => fn ($query) => $query->withTrashed()->orderBy('position'),
-            ]);
+            if (auth()->user()->isAdmin()) {
+                $course->load([
+                    'category',
+                    'lessons' => fn ($query) => $query->withTrashed(),
+                ]);
+            } else {
+                $course->load([
+                    'category',
+                    'lessons',
+                ]);
+            }
             $course->loadCount('lessons');
             $course->loadSum('lessons', 'estimated_time');
 
@@ -198,7 +205,7 @@ class CourseController extends Controller
 
             return redirect()
                 ->back()
-                ->with('error', 'Nie udału się zaktualizować kursu');
+                ->with('error', 'Nie udało się zaktualizować kursu');
         }
 
         return redirect()
