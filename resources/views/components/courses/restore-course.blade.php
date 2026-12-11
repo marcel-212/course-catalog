@@ -8,7 +8,7 @@
 
     <button
         type="submit"
-        class="w-full px-4 py-2.5 rounded-lg bg-green-100 hover:bg-green-200 text-green-800 font-medium transition"
+        class="w-full px-2 py-1.5 rounded-lg bg-green-50 hover:bg-green-100 text-green-800 font-bold text-sm border border-green-500 font-medium transition"
     >
         Przywróć kurs
     </button>

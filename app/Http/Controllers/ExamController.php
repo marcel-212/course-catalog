@@ -56,10 +56,11 @@ class ExamController extends Controller
                 ->toArray();
 
             // Pobranie ostatniej niedokończonej próby.
+            // Pobranie ostatniej aktywnej próby.
             $attempt = $user->examAttempts()
                 ->with('answers')
                 ->where('exam_id', $exam->id)
-                ->whereNotNull('completed_at')
+                ->whereNull('completed_at')
                 ->latest('id')
                 ->first();
 
@@ -72,16 +73,19 @@ class ExamController extends Controller
                 if (now()->greaterThanOrEqualTo($deadline)) {
                     $this->finishAttempt($exam, $attempt);
 
-                    // Ponowne pobranie próby już po ocenieniu.
+                    // Ponowne pobranie zakończonej próby.
                     $attempt = $user->examAttempts()
+                        ->with('answers')
                         ->where('exam_id', $exam->id)
                         ->whereKey($attempt->id)
                         ->first();
                 }
             }
 
+            // Jeśli nie ma aktywnej próby, pobierz ostatnią zakończoną.
             if (!$attempt) {
                 $attempt = $user->examAttempts()
+                    ->with('answers')
                     ->where('exam_id', $exam->id)
                     ->whereNotNull('completed_at')
                     ->latest('id')
@@ -377,8 +381,7 @@ class ExamController extends Controller
                 'integer',
                 'distinct',
                 Rule::exists('lessons', 'id')
-                    ->where('course_id', $course->id)
-                    ->whereNull('deleted_at'),
+                    ->where('course_id', $course->id),
             ],
 
             'required_exams' => ['nullable', 'array'],
@@ -396,6 +399,8 @@ class ExamController extends Controller
             'questions.*.answers' => ['required', 'array', 'min:2', 'max:6'],
             'questions.*.answers.*.content' => ['required', 'string'],
             'questions.*.correct_answer' => ['required', 'integer', 'min:0'],
+            'max_attempts' => ['required', 'integer', 'min:1', 'max:600'],
+            'duration_minutes' => ['required', 'integer', 'min:1', 'max:600'],
         ], [
             'title.required' => 'Podaj tytuł egzaminu.',
             'title.max' => 'Tytuł egzaminu nie może przekraczać 150 znaków.',
@@ -413,6 +418,14 @@ class ExamController extends Controller
             'questions.*.answers.max' => 'Każde pytanie może mieć maksymalnie 6 odpowiedzi.',
             'questions.*.answers.*.content.required' => 'Uzupełnij treść każdej odpowiedzi.',
             'questions.*.correct_answer.required' => 'Zaznacz poprawną odpowiedź.',
+            'max_attempts.required' => 'Podaj maksymalną liczbę podejść.',
+            'max_attempts.integer' => 'Liczba podejść musi być liczbą całkowitą.',
+            'max_attempts.min' => 'Liczba podejść musi wynosić co najmniej 1.',
+            'max_attempts.max' => 'Liczba podejść nie może przekraczać 100.',
+            'duration_minutes.required' => 'Podaj czas trwania egzaminu.',
+            'duration_minutes.integer' => 'Czas trwania musi być liczbą całkowitą.',
+            'duration_minutes.min' => 'Czas trwania musi wynosić co najmniej 1 minutę.',
+            'duration_minutes.max' => 'Czas trwania nie może przekraczać 600 minut.',
         ]);
 
         // Każde pytanie musi mieć dokładnie jedną poprawną odpowiedź.
@@ -614,8 +627,7 @@ class ExamController extends Controller
                 'integer',
                 'distinct',
                 Rule::exists('lessons', 'id')
-                    ->where('course_id', $course->id)
-                    ->whereNull('deleted_at'),
+                    ->where('course_id', $course->id),
             ],
 
             'required_exams' => ['nullable', 'array'],
@@ -814,6 +826,39 @@ class ExamController extends Controller
             ->with('success', 'Egzamin został przywrócony.');
     }
 
+    public function forceDelete(
+        CourseCompletionService $completionService,
+        Course $course,
+        Exam $exam
+    ): RedirectResponse {
+        if (!auth()->user()->isAdmin()) {
+            return redirect()->back()
+                ->with('error', 'Nie masz uprawnień do usuwania egzaminów.');
+        }
+
+        if ((int) $exam->course_id !== (int) $course->id) {
+            abort(404);
+        }
+
+        try {
+            DB::transaction(function () use ($exam, $course, $completionService) {
+                $exam->forceDelete();
+
+                foreach ($course->users()->get() as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect()->back()
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się usunąć egzaminu.');
+        }
+
+        return redirect()
+            ->route('courses.show', $course)
+            ->with('success', 'Egzamin został trwale usunięty.');
+    }
 
     private function finishAttempt(
         Exam $exam,

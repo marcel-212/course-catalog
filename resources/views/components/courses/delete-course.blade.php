@@ -8,7 +8,7 @@
 
     <button
         type="submit"
-        class="w-full px-4 py-2.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-800 font-medium transition"
+        class="w-full px-2 py-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 text-orange-800 font-bold text-sm border border-orange-500 transition"
     >
         Archiwizuj kurs
     </button>

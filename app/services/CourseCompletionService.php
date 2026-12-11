@@ -9,14 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class CourseCompletionService
 {   
-    public function refresh(User $user, Course $course): void
+    public function isCompleted(User $user, Course $course): bool
     {
         $enrollment = $user->courses()
             ->where('courses.id', $course->id)
             ->first();
 
         if (!$enrollment) {
-            return;
+            return false;
         }
 
         $requiredLessonIds = $course->requiredLessons()
@@ -50,10 +50,22 @@ class CourseCompletionService
 
         $examsPassed = $passedExamCount === $requiredExamIds->count();
 
-        $isCompleted = $hasConfiguredRequirements
+        return $hasConfiguredRequirements
             && $lessonsCompleted
             && $examsPassed;
+    }
 
+    public function refresh(User $user, Course $course): void
+    {
+        $enrollment = $user->courses()
+            ->where('courses.id', $course->id)
+            ->first();
+
+        if (!$enrollment) {
+            return;
+        }
+
+        $isCompleted = $this->isCompleted($user, $course);
         $wasCompleted = (bool) $enrollment->pivot->completed;
 
         $user->courses()->updateExistingPivot($course->id, [
@@ -63,5 +75,4 @@ class CourseCompletionService
                 : null,
         ]);
     }
-
 }

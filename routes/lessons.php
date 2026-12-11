@@ -25,5 +25,5 @@ Route::middleware('auth')->group(function () {
         ->name('lessons.restore');
 
     Route::delete('/courses/{course}/lessons/{lesson}/force', [LessonController::class, 'forceDelete'])
-        ->name('lessons.forceDelete');
+        ->name('lessons.force-delete');
 });

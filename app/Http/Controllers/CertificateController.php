@@ -4,13 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Course;
 use App\Models\ExamAttempt;
+use App\Services\CourseCompletionService;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class CertificateController extends Controller
 {
-    public function download(Course $course)
+    public function download(Course $course, CourseCompletionService $completionService)
     {
         $user = auth()->user();
+
+        if (!$completionService->isCompleted($user, $course)) {
+            return redirect()
+                ->route('courses.show', $course)
+                ->with('error', 'Nie ukończono jeszcze tego kursu.');
+        }
 
         // Sprawdzenie, czy użytkownik jest zapisany na kurs.
         $enrollment = $user->courses()

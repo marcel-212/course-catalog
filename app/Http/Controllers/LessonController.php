@@ -307,4 +307,36 @@ class LessonController extends Controller
             ->with('success', 'Lekcja została przywrócona.');
     }
 
+    public function forceDelete(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
+    {
+        if (!auth()->user()->isAdmin()) {
+            return redirect()->back()
+                ->with('error', 'Nie masz uprawnień do trwałego usuwania lekcji.');
+        }
+
+        if ($lesson->course_id !== $course->id) {
+            abort(404);
+        }
+
+        try {
+            DB::transaction(function () use ($lesson, $course, $completionService) {
+                $lesson->forceDelete();
+
+                $users = $course->users()->get();
+
+                foreach ($users as $user) {
+                    $completionService->refresh($user, $course);
+                }
+            });
+        } catch (QueryException $e) {
+            report($e);
+
+            return redirect()->back()
+                ->with('error', 'Wystąpił błąd bazy danych. Nie udało się trwale usunąć lekcji.');
+        }
+
+        return redirect()
+            ->route('courses.show', $course)
+            ->with('success', 'Lekcja została trwale usunięta.');
+    }
 }

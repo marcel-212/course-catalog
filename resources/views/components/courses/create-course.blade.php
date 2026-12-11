@@ -9,13 +9,8 @@
     <x-primary-button 
         x-data=""
         x-on:click.prevent="$dispatch('open-modal', 'create-course')"
+        class="inline-flex w-full justify-center text-center items-center !text-sm !font-bold border !border-slate-950 !text-slate-950 bg-slate-100 rounded-lg hover:bg-slate-200 transition-colors duration-200"
     >
-        <svg class="h-5 w-5" fill="none" stroke="currentColor"
-            viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round"
-                stroke-width="2" d="M12 5v14m-7-7h14"/>
-        </svg>
-
         {{ $isEditing ? 'Edytuj kurs' : 'Dodaj kurs' }}
     </x-primary-button>
     

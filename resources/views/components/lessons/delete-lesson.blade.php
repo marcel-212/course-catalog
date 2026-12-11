@@ -9,9 +9,9 @@
 
     <button
         type="submit"
-        class="w-full px-2.5 py-1.5 text-xs font-semibold
-               text-orange-700 bg-white border-2 border-orange-600
-               hover:bg-orange-50 active:bg-orange-200
+        class="w-full px-2 py-1.5 text-sm font-bold
+               text-orange-700 bg-orange-50 border border-orange-600
+               hover:bg-orange-100 active:bg-orange-200
                rounded-lg transition-colors duration-200"
     >
         Archiwizuj

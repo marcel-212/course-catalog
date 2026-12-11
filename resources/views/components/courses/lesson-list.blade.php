@@ -27,7 +27,7 @@
         {{-- Widok dla zapisanych użytkowników --}}
         <div class="flex items-center justify-between mb-6">
             <h2 class="text-xl font-bold text-gray-900">
-                Lekcje kursu
+                Lekcje
             </h2>
 
             <span class="text-sm text-gray-500">

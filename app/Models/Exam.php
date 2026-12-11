@@ -40,7 +40,7 @@ class Exam extends Model
             ->orderBy('position');
     }
 
-    public function attemts(): HasMany
+    public function attempts(): HasMany
     {
         return $this->hasMany(ExamAttempt::class);
     }

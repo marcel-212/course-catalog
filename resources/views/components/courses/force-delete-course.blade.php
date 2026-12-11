@@ -8,7 +8,7 @@
 
     <button
         type="submit"
-        class="w-full px-4 py-2.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-medium transition"
+        class="w-full px-2 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 font-bold text-red-700 text-sm border border-red-500 transition"
     >
         Usuń trwale
     </button>

@@ -24,7 +24,7 @@ class Lesson extends Model
 
     public function users(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'users_lessons')
+        return $this->belongsToMany(User::class, 'user_lessons')
             ->withPivot(['completed', 'completed_at'])
             ->withTimestamps();
     }

@@ -25,6 +25,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/courses/{course}/exams/{exam}', [ExamController::class, 'destroy'])
         ->name('exams.destroy');
 
+    Route::delete('/courses/{course}/exams/{exam}/force', [ExamController::class, 'forceDestroy'])
+        ->withTrashed()
+        ->name('exams.force-destroy');
+
     Route::patch('/courses/{course}/exams/{exam}/restore', [ExamController::class, 'restore'])
         ->withTrashed()
         ->name('exams.restore');

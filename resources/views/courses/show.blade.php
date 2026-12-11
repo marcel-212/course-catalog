@@ -1,27 +1,35 @@
 
 <x-app-layout>
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        @if(auth()->user()->courses()->where('courses.id', $course->id)->exists())
+            <x-courses.progress :course="$course" />
+        @endif
+
         <div class="flex flex-col lg:flex-row gap-6">
             {{-- Informacje o kursie --}}
             <div class="w-full {{ auth()->user()->isAdmin() ? 'lg:w-2/3' : 'w-full' }} bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
-                <div>
-                    <x-certificates.course :course="$course" />
-                </div>
 
-                {{-- Kategoria i poziom trudności --}}
-                <div class="flex flex-wrap items-center gap-3 mb-5">
-                    @if($course->trashed())
-                        <span class="px-3 py-1 text-sm rounded-full bg-orange-100 text-orange-700">
-                            zarchiwizowany
+                <div class="flex justify-between align-items-center gap-1.5">
+                        
+                    {{-- Kategoria i poziom trudności --}}
+                    <div class="flex flex-wrap items-center gap-3 mb-5">
+                        @if($course->trashed())
+                            <span class="px-3 py-1 text-sm rounded-full bg-orange-100 text-orange-700">
+                                zarchiwizowany
+                            </span>
+                        @endif
+                        <span class="px-3 py-1 text-sm rounded-full bg-indigo-100 text-indigo-700">
+                            {{ $course->category->name }}
                         </span>
-                    @endif
-                    <span class="px-3 py-1 text-sm rounded-full bg-indigo-100 text-indigo-700">
-                        {{ $course->category->name }}
-                    </span>
 
-                    <span class="px-3 py-1 text-sm rounded-full bg-gray-100 text-gray-700">
-                        {{ $course->getDifficultyLabel() }}
-                    </span>
+                        <span class="px-3 py-1 text-sm rounded-full bg-gray-100 text-gray-700">
+                            {{ $course->getDifficultyLabel() }}
+                        </span>
+                    </div>
+                    <div>
+                        <x-certificates.course :course="$course" />
+                    </div>
+
                 </div>
 
                 {{-- Tytuł i opis --}}
@@ -127,7 +135,7 @@
         </div>
 
         {{-- Sekcja egzaminów --}}
-        <x-exams.list-exams
+        <x-courses.list-exams
             :course="$course"
             :exams="$course->exams"
         />

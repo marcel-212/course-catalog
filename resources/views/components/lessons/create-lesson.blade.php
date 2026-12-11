@@ -21,9 +21,9 @@
         type="button"
         x-data
         x-on:click.prevent="$dispatch('open-modal', '{{ $modalName }}')"
-        class="w-full rounded-lg border-2 border-indigo-600 bg-white
-            px-2.5 py-1.5 text-xs font-semibold text-indigo-700
-            hover:bg-indigo-50 active:bg-indigo-200
+        class="w-full rounded-lg border border-indigo-600 bg-indigo-50
+            px-2 py-1.5 text-sm font-bold text-indigo-700
+            hover:bg-indigo-100 active:bg-indigo-200
             transition-colors duration-200"
     >
         {{ $isEditing ? 'Edytuj lekcję' : 'Dodaj lekcję' }}

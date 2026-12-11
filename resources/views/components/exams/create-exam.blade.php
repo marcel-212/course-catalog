@@ -35,7 +35,12 @@
 
     $selectedLessons = old(
         'required_lessons',
-        $exam ? $exam->requiredLessons->pluck('id')->all() : []
+        $exam
+            ? \Illuminate\Support\Facades\DB::table('exam_required_lessons')
+                ->where('exam_id', $exam->id)
+                ->pluck('lesson_id')
+                ->all()
+            : []
     );
 
     $selectedExams = old(
@@ -47,13 +52,17 @@
         'required_for_certificate',
         $exam ? $course->requiredExams->contains('id', $exam->id) : false
     );
+
+    $availableLessons = $course->lessons()
+        ->withTrashed()
+        ->get();
 @endphp
 
-<div x-data="examForm()">
+<div x-data="examForm(@js($initialQuestions))">
     <button
         type="button"
         x-on:click.prevent="$dispatch('open-modal', '{{ $modalName }}')"
-        class="w-full rounded-lg bg-indigo-600 px-4 py-2 text-white hover:bg-indigo-700"
+        class="inline-flex w-full justify-center text-center items-center px-2 py-1.5 text-sm font-bold border border-indigo-700 text-indigo-700 bg-indigo-50 rounded-lg hover:bg-indigo-100 transition-colors duration-200"
     >
         {{ $exam ? 'Edytuj egzamin' : 'Dodaj egzamin' }}
     </button>
@@ -164,6 +173,54 @@
                         @enderror
                     </div>
 
+                    {{-- Limit podejść --}}
+                    <div>
+                        <label
+                            for="{{ $fieldPrefix }}-max-attempts"
+                            class="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Maksymalna liczba podejść
+                        </label>
+
+                        <input
+                            type="number"
+                            id="{{ $fieldPrefix }}-max-attempts"
+                            name="max_attempts"
+                            min="1"
+                            max="100"
+                            value="{{ old('max_attempts', $exam?->max_attempts ?? 3) }}"
+                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+
+                        @error('max_attempts', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    {{-- Czas trwania --}}
+                    <div>
+                        <label
+                            for="{{ $fieldPrefix }}-duration-minutes"
+                            class="mb-2 block text-sm font-medium text-gray-700"
+                        >
+                            Czas trwania egzaminu (minuty)
+                        </label>
+
+                        <input
+                            type="number"
+                            id="{{ $fieldPrefix }}-duration-minutes"
+                            name="duration_minutes"
+                            min="1"
+                            max="600"
+                            value="{{ old('duration_minutes', $exam?->duration_minutes ?? 30) }}"
+                            class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+
+                        @error('duration_minutes', 'exam')
+                            <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     {{-- Pozycja egzaminu --}}
                     <div>
                         <label for="{{ $fieldPrefix }}-position" class="mb-2 block text-sm font-medium text-gray-700">
@@ -191,7 +248,7 @@
                         </h3>
 
                         <div class="space-y-2 rounded-xl border border-gray-200 p-4">
-                            @forelse($course->lessons as $lesson)
+                            @forelse($availableLessons as $lesson)
                                 <label class="flex items-center gap-2 text-sm text-gray-700">
                                     <input
                                         type="checkbox"
@@ -202,6 +259,9 @@
                                     >
 
                                     {{ $lesson->title }}
+                                    @if ($lesson->trashed())
+                                        <span class="ml-1 text-xs text-gray-400">(archiwalna)</span>
+                                    @endif
                                 </label>
                             @empty
                                 <p class="text-sm text-gray-500">
@@ -430,8 +490,7 @@
 </div>
 
 <script>
-    function examForm() {
-        const initialQuestions = @js($initialQuestions);
+    function examForm(initialQuestions) {
 
         return {
             questions: initialQuestions.map((question, index) => {
