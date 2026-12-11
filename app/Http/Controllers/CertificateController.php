@@ -56,7 +56,7 @@ class CertificateController extends Controller
         ];
 
         $pdf = Pdf::loadView('certificates.course', $data)
-            ->setPaper('a4', 'landscape');
+            ->setPaper('a4', 'portrait');
 
         return $pdf->download('certyfikat-' . $course->id . '.pdf');
     }

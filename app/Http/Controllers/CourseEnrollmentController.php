@@ -14,12 +14,6 @@ class CourseEnrollmentController extends Controller
     {
         $user = auth()->user();
 
-        if($user->isAdmin()){
-            return redirect()
-                ->back()
-                ->with('error', 'Administrator nie może zapisywać się na kursy');
-        }
-
         if($user->courses()->where('courses.id', $course->id)->exists()){
             return redirect()
                 ->back()

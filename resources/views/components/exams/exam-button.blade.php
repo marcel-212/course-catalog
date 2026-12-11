@@ -3,7 +3,7 @@
 <div class="mt-4">
     @if ($isCompleted)
         <a
-            route="{{ route('exams.show', [$course, $exam]) }}"
+            href="{{ route('exams.show', [$course, $exam]) }}"
             class="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg border border-green-600 bg-white text-green-700 hover:bg-green-50 active:bg-green-200 text-sm font-semibold transition-colors duration-200">
             <x-heroicon-s-check-circle class="w-4 h-4" />
             Ukończony

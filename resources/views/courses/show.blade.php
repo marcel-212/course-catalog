@@ -86,9 +86,7 @@
                        class="inline-flex items-center px-5 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">
                         Wróć do kursów
                     </a>
-                    @if (!auth()->user()->isAdmin())
-                        <x-courses.enroll :course="$course"/>
-                    @endif
+                    <x-courses.enroll :course="$course"/>
                 </div>
 
             </div>
