@@ -1,27 +1,5 @@
 
 <x-app-layout>
-    @php
-        $currentIndex = $course->lessons->search(
-            fn ($item) => $item->id === $lesson->id
-        );
-
-        $previousLesson = $currentIndex > 0
-            ? $course->lessons[$currentIndex - 1]
-            : null;
-
-        $nextLesson = $currentIndex < $course->lessons->count() - 1
-            ? $course->lessons[$currentIndex + 1]
-            : null;
-
-        $isCompleted = in_array($lesson->id, $completedLessons);
-        $completedCount = count($completedLessons);
-        $totalLessons = $course->lessons->count();
-
-        $progress = $totalLessons > 0
-            ? round(($completedCount / $totalLessons) * 100)
-            : 0;
-    @endphp
-
     <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {{-- Nagłówek kursu i postęp --}}
         <x-lessons.header

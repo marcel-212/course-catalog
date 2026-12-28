@@ -13,81 +13,20 @@
                 </p>
             </div>
             @if(auth()->user()->isAdmin())
-                <x-courses.create-course :categories="$categories"/>
+                @include('forms.courses.course-form', ['categories' => $categories])
             @endif
         </div>
 
         {{-- Wyszukiwarka --}}
-        <form action="{{ route('courses.index') }}"
-              method="GET"
-              class="mb-10">
-
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4">
-
-                <div class="md:col-span-4">
-                    <input
-                        type="text"
-                        name="search"
-                        value="{{ request('search') }}"
-                        placeholder="Szukaj kursu..."
-                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    >
-                </div>
-
-                <div class="md:col-span-3">
-                    <select
-                        name="category_id"
-                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    >
-                        <option value="">Wszystkie kategorie</option>
-
-                        @foreach($categories as $category)
-                            <option
-                                value="{{ $category->id }}"
-                                @selected(request('category_id') == $category->id)
-                            >
-                                {{ $category->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="md:col-span-3">
-                    <select
-                        name="difficulty"
-                        class="w-full rounded-xl border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    >
-                        <option value="">Wszystkie poziomy</option>
-
-                        @foreach(\App\Models\Course::difficultyOptions() as $value => $label)
-                            <option
-                                value="{{ $value }}"
-                                @selected(request('difficulty') === $value)
-                            >
-                                {{ $label }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
-
-                <div class="md:col-span-2">
-                    <button
-                        type="submit"
-                        class="w-full h-full min-h-11 rounded-xl bg-indigo-600 px-5 py-2.5 font-semibold text-white hover:bg-indigo-700 transition"
-                    >
-                        Szukaj
-                    </button>
-                </div>
-
-            </div>
-
-        </form>
+        @include('forms.courses.course-filters')
 
         {{-- Lista kursów --}}
         <div id="courses-container"
              class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
-            @include('courses.cards')
+            @include('courses.partials.course-cards')
+
+            <x-courses.course-skeleton />
 
         </div>
 

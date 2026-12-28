@@ -86,26 +86,26 @@
     {{-- Akcje administratorów --}}
     <div class="flex flex-col gap-2">
         @if ($user->isAdmin())
-            <x-exams.create-exam
-                :course="$course"
-                :exam="$exam"
-            />
+            @include('forms.exams.exam-form', [
+                'course' => $course,
+                'exam' => $exam,
+            ])
             @if ($exam->trashed())
-                <x-exams.restore-exam
-                    :course="$course"
-                    :exam="$exam"
-                />
+                @include('forms.exams.exam-restore', [
+                    'course' => $course,
+                    'exam' => $exam,
+                ])
             @else
-                <x-exams.delete-exam
-                    :course="$course"
-                    :exam="$exam"
-                />
+                @include('forms.exams.exam-delete', [
+                    'course' => $course,
+                    'exam' => $exam,
+                ])
             @endif
 
-            <x-exams.force-delete-exam
-                :course="$course"
-                :exam="$exam"
-            />
+            @include('forms.exams.exam-force-delete', [
+                'course' => $course,
+                'exam' => $exam,
+            ])
         @endif
     </div>
 

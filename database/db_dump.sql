@@ -1,12 +1,11 @@
 -- --------------------------------------------------------
--- Host:                         C:\xamppn\htdocs\course-catalog\database\database.sqlite
--- Wersja serwera:               3.53.4
+-- Docelowy silnik:               MySQL / MariaDB
 -- System operacyjny serwera:    
 -- HeidiSQL Wersja:              12.21.0.7344
 -- --------------------------------------------------------
 
 /*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
-/*!40101 SET NAMES  */;
+/*!40101 SET NAMES utf8mb4 */;
 /*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
 /*!40103 SET TIME_ZONE='+00:00' */;
 /*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
@@ -15,32 +14,33 @@
 
 
 -- Zrzut struktury bazy danych database
-CREATE DATABASE IF NOT EXISTS "database";
+CREATE DATABASE IF NOT EXISTS `database`;
+USE `database`;
 ;
 
 -- Zrzut struktury tabela database.cache
-CREATE TABLE IF NOT EXISTS "cache" ("key" varchar not null, "value" text not null, "expiration" integer not null, primary key ("key"));
+CREATE TABLE IF NOT EXISTS `cache` (`key` varchar(255) not null, `value` text not null, `expiration` BIGINT UNSIGNED not null, primary key (`key`));
 ;
-CREATE INDEX "cache_expiration_index" on "cache" ("expiration");
+CREATE INDEX `cache_expiration_index` on `cache` (`expiration`);
 
 -- Zrzucanie danych dla tabeli database.cache: 2 rows
-REPLACE INTO "cache" ("key", "value", "expiration") VALUES
+REPLACE INTO `cache` (`key`, `value`, `expiration`) VALUES
 	('laravel-cache-testowy@test.test|127.0.0.1', 'i:1;', 1797025834),
 	('laravel-cache-testowy@test.test|127.0.0.1:timer', 'i:1797025834;', 1797025834);
 
 -- Zrzut struktury tabela database.cache_locks
-CREATE TABLE IF NOT EXISTS "cache_locks" ("key" varchar not null, "owner" varchar not null, "expiration" integer not null, primary key ("key"));
+CREATE TABLE IF NOT EXISTS `cache_locks` (`key` varchar(255) not null, `owner` varchar(255) not null, `expiration` BIGINT UNSIGNED not null, primary key (`key`));
 ;
-CREATE INDEX "cache_locks_expiration_index" on "cache_locks" ("expiration");
+CREATE INDEX `cache_locks_expiration_index` on `cache_locks` (`expiration`);
 
 -- Zrzucanie danych dla tabeli database.cache_locks: 0 rows
 
 -- Zrzut struktury tabela database.categories
-CREATE TABLE IF NOT EXISTS "categories" ("id" integer primary key autoincrement not null, "name" varchar not null, "description" varchar, "created_at" datetime, "updated_at" datetime);
-CREATE UNIQUE INDEX "categories_name_unique" on "categories" ("name");
+CREATE TABLE IF NOT EXISTS `categories` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` varchar(255) not null, `description` varchar(255), `created_at` datetime, `updated_at` datetime);
+CREATE UNIQUE INDEX `categories_name_unique` on `categories` (`name`);
 
 -- Zrzucanie danych dla tabeli database.categories: 5 rows
-REPLACE INTO "categories" ("id", "name", "description", "created_at", "updated_at") VALUES
+REPLACE INTO `categories` (`id`, `name`, `description`, `created_at`, `updated_at`) VALUES
 	(1, 'Języki obce', 'Kategoria kursów: języki obce.', '2026-12-11 21:49:12', '2026-12-11 21:49:12'),
 	(2, 'Informatyka', 'Kategoria kursów: informatyka.', '2026-12-11 21:49:12', '2026-12-11 21:49:12'),
 	(3, 'Nauki ścisłe', 'Kategoria kursów: nauki ścisłe.', '2026-12-11 21:49:12', '2026-12-11 21:49:12'),
@@ -48,11 +48,11 @@ REPLACE INTO "categories" ("id", "name", "description", "created_at", "updated_a
 	(5, 'Biznes i ekonomia', 'Kategoria kursów: biznes i ekonomia.', '2026-12-11 21:49:12', '2026-12-11 21:49:12');
 
 -- Zrzut struktury tabela database.course_required_exams
-CREATE TABLE IF NOT EXISTS "course_required_exams" ("id" integer primary key autoincrement not null, "course_id" integer not null, "exam_id" integer not null, "created_at" datetime, "updated_at" datetime, foreign key("course_id") references "courses"("id") on delete cascade, foreign key("exam_id") references "exams"("id") on delete cascade);
-CREATE UNIQUE INDEX "course_required_exams_course_id_exam_id_unique" on "course_required_exams" ("course_id", "exam_id");
+CREATE TABLE IF NOT EXISTS `course_required_exams` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `course_id` BIGINT UNSIGNED not null, `exam_id` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, foreign key(`course_id`) references `courses`(`id`) on delete cascade, foreign key(`exam_id`) references `exams`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `course_required_exams_course_id_exam_id_unique` on `course_required_exams` (`course_id`, `exam_id`);
 
 -- Zrzucanie danych dla tabeli database.course_required_exams: 10 rows
-REPLACE INTO "course_required_exams" ("id", "course_id", "exam_id", "created_at", "updated_at") VALUES
+REPLACE INTO `course_required_exams` (`id`, `course_id`, `exam_id`, `created_at`, `updated_at`) VALUES
 	(1, 3, 3, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
 	(2, 5, 5, '2026-12-11 22:14:47', '2026-12-11 22:14:47'),
 	(3, 4, 4, '2026-12-11 22:15:32', '2026-12-11 22:15:32'),
@@ -65,11 +65,11 @@ REPLACE INTO "course_required_exams" ("id", "course_id", "exam_id", "created_at"
 	(10, 9, 9, '2026-12-11 22:31:52', '2026-12-11 22:31:52');
 
 -- Zrzut struktury tabela database.course_required_lessons
-CREATE TABLE IF NOT EXISTS "course_required_lessons" ("id" integer primary key autoincrement not null, "course_id" integer not null, "lesson_id" integer not null, "created_at" datetime, "updated_at" datetime, foreign key("course_id") references "courses"("id") on delete cascade, foreign key("lesson_id") references "lessons"("id") on delete cascade);
-CREATE UNIQUE INDEX "course_required_lessons_course_id_lesson_id_unique" on "course_required_lessons" ("course_id", "lesson_id");
+CREATE TABLE IF NOT EXISTS `course_required_lessons` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `course_id` BIGINT UNSIGNED not null, `lesson_id` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, foreign key(`course_id`) references `courses`(`id`) on delete cascade, foreign key(`lesson_id`) references `lessons`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `course_required_lessons_course_id_lesson_id_unique` on `course_required_lessons` (`course_id`, `lesson_id`);
 
 -- Zrzucanie danych dla tabeli database.course_required_lessons: 30 rows
-REPLACE INTO "course_required_lessons" ("id", "course_id", "lesson_id", "created_at", "updated_at") VALUES
+REPLACE INTO `course_required_lessons` (`id`, `course_id`, `lesson_id`, `created_at`, `updated_at`) VALUES
 	(1, 3, 7, '2026-12-11 21:57:27', '2026-12-11 21:57:27'),
 	(2, 3, 8, '2026-12-11 21:57:31', '2026-12-11 21:57:31'),
 	(3, 3, 9, '2026-12-11 21:57:34', '2026-12-11 21:57:34'),
@@ -102,10 +102,10 @@ REPLACE INTO "course_required_lessons" ("id", "course_id", "lesson_id", "created
 	(30, 9, 25, '2026-12-11 22:31:46', '2026-12-11 22:31:46');
 
 -- Zrzut struktury tabela database.courses
-CREATE TABLE IF NOT EXISTS "courses" ("id" integer primary key autoincrement not null, "title" varchar not null, "description" text not null, "category_id" integer not null, "difficulty" varchar check ("difficulty" in ('beginner', 'easy', 'intermediate', 'advanced', 'expert')) not null, "created_at" datetime, "updated_at" datetime, "deleted_at" datetime, foreign key("category_id") references "categories"("id") on delete restrict);
+CREATE TABLE IF NOT EXISTS `courses` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `title` varchar(255) not null, `description` text not null, `category_id` BIGINT UNSIGNED not null, `difficulty` varchar(255) NOT NULL CHECK (`difficulty` in ('beginner', 'easy', 'intermediate', 'advanced', 'expert')), `created_at` datetime, `updated_at` datetime, `deleted_at` datetime, foreign key(`category_id`) references `categories`(`id`) on delete restrict);
 
 -- Zrzucanie danych dla tabeli database.courses: 10 rows
-REPLACE INTO "courses" ("id", "title", "description", "category_id", "difficulty", "created_at", "updated_at", "deleted_at") VALUES
+REPLACE INTO `courses` (`id`, `title`, `description`, `category_id`, `difficulty`, `created_at`, `updated_at`, `deleted_at`) VALUES
 	(1, 'Podstawy języka japońskiego', 'Wprowadzenie do języka japońskiego: systemy pisma, podstawowe zwroty, wymowa i budowanie prostych zdań.', 1, 'beginner', '2026-12-11 21:49:12', '2026-12-11 21:49:12', NULL),
 	(2, 'Język japoński – poziom podstawowy II', 'Rozwijanie podstaw: czas teraźniejszy i przeszły, przeczenia, liczebniki oraz codzienne sytuacje komunikacyjne.', 1, 'easy', '2026-12-11 21:49:12', '2026-12-11 21:49:12', NULL),
 	(3, 'Japoński w biznesie', 'Praktyczny język japoński w środowisku zawodowym: powitania, korespondencja, spotkania i etykieta biznesowa.', 1, 'intermediate', '2026-12-11 21:49:12', '2026-12-11 21:49:12', NULL),
@@ -118,10 +118,10 @@ REPLACE INTO "courses" ("id", "title", "description", "category_id", "difficulty
 	(10, 'Podstawy cyberbezpieczeństwa', 'Bezpieczne korzystanie z internetu: hasła, uwierzytelnianie, phishing, aktualizacje i kopie zapasowe.', 2, 'beginner', '2026-12-11 21:49:15', '2026-12-11 21:49:15', NULL);
 
 -- Zrzut struktury tabela database.exam_answers
-CREATE TABLE IF NOT EXISTS "exam_answers" ("id" integer primary key autoincrement not null, "exam_question_id" integer not null, "content" text not null, "is_correct" tinyint(1) not null default '0', "created_at" datetime, "updated_at" datetime, foreign key("exam_question_id") references "exam_questions"("id") on delete cascade);
+CREATE TABLE IF NOT EXISTS `exam_answers` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_question_id` BIGINT UNSIGNED not null, `content` text not null, `is_correct` tinyint(1) not null default '0', `created_at` datetime, `updated_at` datetime, foreign key(`exam_question_id`) references `exam_questions`(`id`) on delete cascade);
 
 -- Zrzucanie danych dla tabeli database.exam_answers: 200 rows
-REPLACE INTO "exam_answers" ("id", "exam_question_id", "content", "is_correct", "created_at", "updated_at") VALUES
+REPLACE INTO `exam_answers` (`id`, `exam_question_id`, `content`, `is_correct`, `created_at`, `updated_at`) VALUES
 	(201, 51, 'Hajimemashite', 1, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
 	(202, 51, 'Ja ne', 0, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
 	(203, 51, 'Oyasumi', 0, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
@@ -324,30 +324,30 @@ REPLACE INTO "exam_answers" ("id", "exam_question_id", "content", "is_correct", 
 	(400, 100, 'Wynalezieniem pisma klinowego', 0, '2026-12-11 22:31:52', '2026-12-11 22:31:52');
 
 -- Zrzut struktury tabela database.exam_attempt_answers
-CREATE TABLE IF NOT EXISTS "exam_attempt_answers" ("id" integer primary key autoincrement not null, "exam_attempt_id" integer not null, "exam_question_id" integer, "exam_answer_id" integer, "question_content" text not null, "answer_content" text, "is_correct" tinyint(1) not null default '0', "created_at" datetime, "updated_at" datetime, "answers_snapshot" text, foreign key("exam_attempt_id") references "exam_attempts"("id") on delete cascade, foreign key("exam_question_id") references "exam_questions"("id") on delete set null, foreign key("exam_answer_id") references "exam_answers"("id") on delete set null);
-CREATE UNIQUE INDEX "exam_attempt_answers_exam_attempt_id_exam_question_id_unique" on "exam_attempt_answers" ("exam_attempt_id", "exam_question_id");
+CREATE TABLE IF NOT EXISTS `exam_attempt_answers` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_attempt_id` BIGINT UNSIGNED not null, `exam_question_id` BIGINT UNSIGNED, `exam_answer_id` BIGINT UNSIGNED, `question_content` text not null, `answer_content` text, `is_correct` tinyint(1) not null default '0', `created_at` datetime, `updated_at` datetime, `answers_snapshot` text, foreign key(`exam_attempt_id`) references `exam_attempts`(`id`) on delete cascade, foreign key(`exam_question_id`) references `exam_questions`(`id`) on delete set null, foreign key(`exam_answer_id`) references `exam_answers`(`id`) on delete set null);
+CREATE UNIQUE INDEX `exam_attempt_answers_exam_attempt_id_exam_question_id_unique` on `exam_attempt_answers` (`exam_attempt_id`, `exam_question_id`);
 
 -- Zrzucanie danych dla tabeli database.exam_attempt_answers: 5 rows
-REPLACE INTO "exam_attempt_answers" ("id", "exam_attempt_id", "exam_question_id", "exam_answer_id", "question_content", "answer_content", "is_correct", "created_at", "updated_at", "answers_snapshot") VALUES
-	(1, 1, NULL, NULL, 'Który zwrot jest typowy przy formalnym przedstawianiu się?', 'Hajimemashite', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{"id":41,"content":"Hajimemashite","is_correct":true},{"id":42,"content":"Ja ne","is_correct":false},{"id":43,"content":"Oyasumi","is_correct":false},{"id":44,"content":"Itadakimasu","is_correct":false}]'),
-	(2, 1, NULL, NULL, 'Co wyraża „Yoroshiku onegaishimasu” w kontekście zawodowym?', 'Uprzejmą prośbę o dobrą współpracę', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{"id":45,"content":"Uprzejm\u0105 pro\u015bb\u0119 o dobr\u0105 wsp\u00f3\u0142prac\u0119","is_correct":true},{"id":46,"content":"Odmow\u0119 spotkania","is_correct":false},{"id":47,"content":"Podzi\u0119kowanie za posi\u0142ek","is_correct":false},{"id":48,"content":"Po\u017cegnanie na zawsze","is_correct":false}]'),
-	(3, 1, NULL, NULL, 'Jak najlepiej wręczać wizytówkę w formalnej sytuacji?', 'Obiema rękami', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{"id":49,"content":"Obiema r\u0119kami","is_correct":true},{"id":50,"content":"Jedn\u0105 r\u0119k\u0105, bez patrzenia","is_correct":false},{"id":51,"content":"Rzucaj\u0105c na st\u00f3\u0142","is_correct":false},{"id":52,"content":"Wsun\u0105\u0107 do kieszeni rozm\u00f3wcy","is_correct":false}]'),
-	(4, 1, NULL, NULL, 'Co jest ważne podczas spotkania biznesowego?', 'Punktualność i przygotowanie', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{"id":53,"content":"Punktualno\u015b\u0107 i przygotowanie","is_correct":true},{"id":54,"content":"Sp\u00f3\u017anienie jako oznaka statusu","is_correct":false},{"id":55,"content":"Przerywanie rozm\u00f3wcy","is_correct":false},{"id":56,"content":"Brak agendy","is_correct":false}]'),
-	(5, 1, NULL, NULL, 'Jaki powinien być formalny e-mail?', 'Zwięzły, uprzejmy i uporządkowany', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{"id":57,"content":"Zwi\u0119z\u0142y, uprzejmy i uporz\u0105dkowany","is_correct":true},{"id":58,"content":"Potoczny i pe\u0142en skr\u00f3t\u00f3w","is_correct":false},{"id":59,"content":"Bez tematu","is_correct":false},{"id":60,"content":"Napisany wy\u0142\u0105cznie wielkimi literami","is_correct":false}]');
+REPLACE INTO `exam_attempt_answers` (`id`, `exam_attempt_id`, `exam_question_id`, `exam_answer_id`, `question_content`, `answer_content`, `is_correct`, `created_at`, `updated_at`, `answers_snapshot`) VALUES
+	(1, 1, NULL, NULL, 'Który zwrot jest typowy przy formalnym przedstawianiu się?', 'Hajimemashite', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{`id`:41,`content`:`Hajimemashite`,`is_correct`:true},{`id`:42,`content`:`Ja ne`,`is_correct`:false},{`id`:43,`content`:`Oyasumi`,`is_correct`:false},{`id`:44,`content`:`Itadakimasu`,`is_correct`:false}]'),
+	(2, 1, NULL, NULL, 'Co wyraża „Yoroshiku onegaishimasu” w kontekście zawodowym?', 'Uprzejmą prośbę o dobrą współpracę', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{`id`:45,`content`:`Uprzejm\u0105 pro\u015bb\u0119 o dobr\u0105 wsp\u00f3\u0142prac\u0119`,`is_correct`:true},{`id`:46,`content`:`Odmow\u0119 spotkania`,`is_correct`:false},{`id`:47,`content`:`Podzi\u0119kowanie za posi\u0142ek`,`is_correct`:false},{`id`:48,`content`:`Po\u017cegnanie na zawsze`,`is_correct`:false}]'),
+	(3, 1, NULL, NULL, 'Jak najlepiej wręczać wizytówkę w formalnej sytuacji?', 'Obiema rękami', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{`id`:49,`content`:`Obiema r\u0119kami`,`is_correct`:true},{`id`:50,`content`:`Jedn\u0105 r\u0119k\u0105, bez patrzenia`,`is_correct`:false},{`id`:51,`content`:`Rzucaj\u0105c na st\u00f3\u0142`,`is_correct`:false},{`id`:52,`content`:`Wsun\u0105\u0107 do kieszeni rozm\u00f3wcy`,`is_correct`:false}]'),
+	(4, 1, NULL, NULL, 'Co jest ważne podczas spotkania biznesowego?', 'Punktualność i przygotowanie', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{`id`:53,`content`:`Punktualno\u015b\u0107 i przygotowanie`,`is_correct`:true},{`id`:54,`content`:`Sp\u00f3\u017anienie jako oznaka statusu`,`is_correct`:false},{`id`:55,`content`:`Przerywanie rozm\u00f3wcy`,`is_correct`:false},{`id`:56,`content`:`Brak agendy`,`is_correct`:false}]'),
+	(5, 1, NULL, NULL, 'Jaki powinien być formalny e-mail?', 'Zwięzły, uprzejmy i uporządkowany', 1, '2026-12-11 21:55:11', '2026-12-11 21:55:11', '[{`id`:57,`content`:`Zwi\u0119z\u0142y, uprzejmy i uporz\u0105dkowany`,`is_correct`:true},{`id`:58,`content`:`Potoczny i pe\u0142en skr\u00f3t\u00f3w`,`is_correct`:false},{`id`:59,`content`:`Bez tematu`,`is_correct`:false},{`id`:60,`content`:`Napisany wy\u0142\u0105cznie wielkimi literami`,`is_correct`:false}]');
 
 -- Zrzut struktury tabela database.exam_attempts
-CREATE TABLE IF NOT EXISTS "exam_attempts" ("id" integer primary key autoincrement not null, "exam_id" integer not null, "user_id" integer not null, "correct_answers" integer not null default '0', "total_questions" integer not null default '0', "percentage" numeric not null default '0', "passed" tinyint(1) not null default '0', "started_at" datetime, "completed_at" datetime, "created_at" datetime, "updated_at" datetime, "duration_minutes" integer, "cooldown_until" datetime, "answers_draft" text, foreign key("exam_id") references "exams"("id") on delete cascade, foreign key("user_id") references "users"("id") on delete cascade);
+CREATE TABLE IF NOT EXISTS `exam_attempts` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_id` BIGINT UNSIGNED not null, `user_id` BIGINT UNSIGNED not null, `correct_answers` BIGINT UNSIGNED not null default '0', `total_questions` BIGINT UNSIGNED not null default '0', `percentage` DECIMAL(8,2) not null default '0', `passed` tinyint(1) not null default '0', `started_at` datetime, `completed_at` datetime, `created_at` datetime, `updated_at` datetime, `duration_minutes` BIGINT UNSIGNED, `cooldown_until` datetime, `answers_draft` text, foreign key(`exam_id`) references `exams`(`id`) on delete cascade, foreign key(`user_id`) references `users`(`id`) on delete cascade);
 
 -- Zrzucanie danych dla tabeli database.exam_attempts: 1 rows
-REPLACE INTO "exam_attempts" ("id", "exam_id", "user_id", "correct_answers", "total_questions", "percentage", "passed", "started_at", "completed_at", "created_at", "updated_at", "duration_minutes", "cooldown_until", "answers_draft") VALUES
-	(1, 3, 1, 5, 5, 100, 1, '2026-12-11 21:54:43', '2026-12-11 21:55:11', '2026-12-11 21:54:43', '2026-12-11 21:55:11', 20, NULL, '{"11":41,"12":45,"13":49,"14":53,"15":57}');
+REPLACE INTO `exam_attempts` (`id`, `exam_id`, `user_id`, `correct_answers`, `total_questions`, `percentage`, `passed`, `started_at`, `completed_at`, `created_at`, `updated_at`, `duration_minutes`, `cooldown_until`, `answers_draft`) VALUES
+	(1, 3, 1, 5, 5, 100, 1, '2026-12-11 21:54:43', '2026-12-11 21:55:11', '2026-12-11 21:54:43', '2026-12-11 21:55:11', 20, NULL, '{`11`:41,`12`:45,`13`:49,`14`:53,`15`:57}');
 
 -- Zrzut struktury tabela database.exam_questions
-CREATE TABLE IF NOT EXISTS "exam_questions" ("id" integer primary key autoincrement not null, "exam_id" integer not null, "content" text not null, "position" integer not null, "created_at" datetime, "updated_at" datetime, foreign key("exam_id") references "exams"("id") on delete cascade);
-CREATE UNIQUE INDEX "exam_questions_exam_id_position_unique" on "exam_questions" ("exam_id", "position");
+CREATE TABLE IF NOT EXISTS `exam_questions` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_id` BIGINT UNSIGNED not null, `content` text not null, `position` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, foreign key(`exam_id`) references `exams`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `exam_questions_exam_id_position_unique` on `exam_questions` (`exam_id`, `position`);
 
 -- Zrzucanie danych dla tabeli database.exam_questions: 50 rows
-REPLACE INTO "exam_questions" ("id", "exam_id", "content", "position", "created_at", "updated_at") VALUES
+REPLACE INTO `exam_questions` (`id`, `exam_id`, `content`, `position`, `created_at`, `updated_at`) VALUES
 	(51, 3, 'Który zwrot jest typowy przy formalnym przedstawianiu się?', 1, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
 	(52, 3, 'Co wyraża „Yoroshiku onegaishimasu” w kontekście zawodowym?', 2, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
 	(53, 3, 'Jak najlepiej wręczać wizytówkę w formalnej sytuacji?', 3, '2026-12-11 21:57:10', '2026-12-11 21:57:10'),
@@ -400,17 +400,17 @@ REPLACE INTO "exam_questions" ("id", "exam_id", "content", "position", "created_
 	(100, 9, 'Z czym wiąże się renesans?', 5, '2026-12-11 22:31:52', '2026-12-11 22:31:52');
 
 -- Zrzut struktury tabela database.exam_required_exams
-CREATE TABLE IF NOT EXISTS "exam_required_exams" ("id" integer primary key autoincrement not null, "exam_id" integer not null, "required_exam_id" integer not null, "created_at" datetime, "updated_at" datetime, foreign key("exam_id") references "exams"("id") on delete cascade, foreign key("required_exam_id") references "exams"("id") on delete cascade);
-CREATE UNIQUE INDEX "exam_required_exams_exam_id_required_exam_id_unique" on "exam_required_exams" ("exam_id", "required_exam_id");
+CREATE TABLE IF NOT EXISTS `exam_required_exams` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_id` BIGINT UNSIGNED not null, `required_exam_id` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, foreign key(`exam_id`) references `exams`(`id`) on delete cascade, foreign key(`required_exam_id`) references `exams`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `exam_required_exams_exam_id_required_exam_id_unique` on `exam_required_exams` (`exam_id`, `required_exam_id`);
 
 -- Zrzucanie danych dla tabeli database.exam_required_exams: 0 rows
 
 -- Zrzut struktury tabela database.exam_required_lessons
-CREATE TABLE IF NOT EXISTS "exam_required_lessons" ("id" integer primary key autoincrement not null, "exam_id" integer not null, "lesson_id" integer not null, "created_at" datetime, "updated_at" datetime, foreign key("exam_id") references "exams"("id") on delete cascade, foreign key("lesson_id") references "lessons"("id") on delete cascade);
-CREATE UNIQUE INDEX "exam_required_lessons_exam_id_lesson_id_unique" on "exam_required_lessons" ("exam_id", "lesson_id");
+CREATE TABLE IF NOT EXISTS `exam_required_lessons` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `exam_id` BIGINT UNSIGNED not null, `lesson_id` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, foreign key(`exam_id`) references `exams`(`id`) on delete cascade, foreign key(`lesson_id`) references `lessons`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `exam_required_lessons_exam_id_lesson_id_unique` on `exam_required_lessons` (`exam_id`, `lesson_id`);
 
 -- Zrzucanie danych dla tabeli database.exam_required_lessons: 30 rows
-REPLACE INTO "exam_required_lessons" ("id", "exam_id", "lesson_id", "created_at", "updated_at") VALUES
+REPLACE INTO `exam_required_lessons` (`id`, `exam_id`, `lesson_id`, `created_at`, `updated_at`) VALUES
 	(1, 3, 7, NULL, NULL),
 	(2, 3, 8, NULL, NULL),
 	(3, 3, 9, NULL, NULL),
@@ -443,10 +443,10 @@ REPLACE INTO "exam_required_lessons" ("id", "exam_id", "lesson_id", "created_at"
 	(30, 9, 27, NULL, NULL);
 
 -- Zrzut struktury tabela database.exams
-CREATE TABLE IF NOT EXISTS "exams" ("id" integer primary key autoincrement not null, "course_id" integer not null, "title" varchar not null, "description" text, "passing_percentage" integer not null default '60', "position" integer not null, "created_at" datetime, "updated_at" datetime, "deleted_at" datetime, "duration_minutes" integer not null default '30', "max_attempts" integer not null default '3', foreign key("course_id") references "courses"("id") on delete cascade);
+CREATE TABLE IF NOT EXISTS `exams` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `course_id` BIGINT UNSIGNED not null, `title` varchar(255) not null, `description` text, `passing_percentage` BIGINT UNSIGNED not null default '60', `position` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, `deleted_at` datetime, `duration_minutes` BIGINT UNSIGNED not null default '30', `max_attempts` BIGINT UNSIGNED not null default '3', foreign key(`course_id`) references `courses`(`id`) on delete cascade);
 
 -- Zrzucanie danych dla tabeli database.exams: 10 rows
-REPLACE INTO "exams" ("id", "course_id", "title", "description", "passing_percentage", "position", "created_at", "updated_at", "deleted_at", "duration_minutes", "max_attempts") VALUES
+REPLACE INTO `exams` (`id`, `course_id`, `title`, `description`, `passing_percentage`, `position`, `created_at`, `updated_at`, `deleted_at`, `duration_minutes`, `max_attempts`) VALUES
 	(1, 1, 'Sprawdzian: podstawy japońskiego', 'Sprawdź znajomość alfabetów, zwrotów i prostych zdań.', 60, 1, '2026-12-11 21:49:12', '2026-12-11 21:49:12', NULL, 20, 3),
 	(2, 2, 'Sprawdzian: japoński II', 'Pytania dotyczą odmiany czasowników, przeczeń i liczb.', 60, 1, '2026-12-11 21:49:12', '2026-12-11 21:49:12', NULL, 20, 3),
 	(3, 3, 'Egzamin: japoński w biznesie', 'Sprawdź znajomość formalnych zwrotów i etykiety zawodowej.', 60, 1, '2026-12-11 21:49:13', '2026-12-11 21:49:13', NULL, 20, 3),
@@ -459,29 +459,29 @@ REPLACE INTO "exams" ("id", "course_id", "title", "description", "passing_percen
 	(10, 10, 'Egzamin: podstawy cyberbezpieczeństwa', 'Pytania o hasła, phishing i ochronę danych.', 60, 1, '2026-12-11 21:49:15', '2026-12-11 21:49:15', NULL, 20, 3);
 
 -- Zrzut struktury tabela database.failed_jobs
-CREATE TABLE IF NOT EXISTS "failed_jobs" ("id" integer primary key autoincrement not null, "uuid" varchar not null, "connection" varchar not null, "queue" varchar not null, "payload" text not null, "exception" text not null, "failed_at" datetime not null default CURRENT_TIMESTAMP);
-CREATE INDEX "failed_jobs_connection_queue_failed_at_index" on "failed_jobs" ("connection", "queue", "failed_at");
-CREATE UNIQUE INDEX "failed_jobs_uuid_unique" on "failed_jobs" ("uuid");
+CREATE TABLE IF NOT EXISTS `failed_jobs` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `uuid` varchar(255) not null, `connection` varchar(255) not null, `queue` varchar(255) not null, `payload` text not null, `exception` text not null, `failed_at` datetime not null default CURRENT_TIMESTAMP);
+CREATE INDEX `failed_jobs_connection_queue_failed_at_index` on `failed_jobs` (`connection`, `queue`, `failed_at`);
+CREATE UNIQUE INDEX `failed_jobs_uuid_unique` on `failed_jobs` (`uuid`);
 
 -- Zrzucanie danych dla tabeli database.failed_jobs: 0 rows
 
 -- Zrzut struktury tabela database.job_batches
-CREATE TABLE IF NOT EXISTS "job_batches" ("id" varchar not null, "name" varchar not null, "total_jobs" integer not null, "pending_jobs" integer not null, "failed_jobs" integer not null, "failed_job_ids" text not null, "options" text, "cancelled_at" integer, "created_at" integer not null, "finished_at" integer, primary key ("id"));
+CREATE TABLE IF NOT EXISTS `job_batches` (`id` varchar(255) not null, `name` varchar(255) not null, `total_jobs` BIGINT UNSIGNED not null, `pending_jobs` BIGINT UNSIGNED not null, `failed_jobs` BIGINT UNSIGNED not null, `failed_job_ids` text not null, `options` text, `cancelled_at` BIGINT UNSIGNED, `created_at` BIGINT UNSIGNED not null, `finished_at` BIGINT UNSIGNED, primary key (`id`));
 ;
 
 -- Zrzucanie danych dla tabeli database.job_batches: 0 rows
 
 -- Zrzut struktury tabela database.jobs
-CREATE TABLE IF NOT EXISTS "jobs" ("id" integer primary key autoincrement not null, "queue" varchar not null, "payload" text not null, "attempts" integer not null, "reserved_at" integer, "available_at" integer not null, "created_at" integer not null);
-CREATE INDEX "jobs_queue_index" on "jobs" ("queue");
+CREATE TABLE IF NOT EXISTS `jobs` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `queue` varchar(255) not null, `payload` text not null, `attempts` BIGINT UNSIGNED not null, `reserved_at` BIGINT UNSIGNED, `available_at` BIGINT UNSIGNED not null, `created_at` BIGINT UNSIGNED not null);
+CREATE INDEX `jobs_queue_index` on `jobs` (`queue`);
 
 -- Zrzucanie danych dla tabeli database.jobs: 0 rows
 
 -- Zrzut struktury tabela database.lessons
-CREATE TABLE IF NOT EXISTS "lessons" ("id" integer primary key autoincrement not null, "course_id" integer not null, "title" varchar not null, "content" text not null, "position" integer not null, "created_at" datetime, "updated_at" datetime, "estimated_time" integer not null default '0', "deleted_at" datetime, foreign key("course_id") references "courses"("id") on delete restrict);
+CREATE TABLE IF NOT EXISTS `lessons` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `course_id` BIGINT UNSIGNED not null, `title` varchar(255) not null, `content` text not null, `position` BIGINT UNSIGNED not null, `created_at` datetime, `updated_at` datetime, `estimated_time` BIGINT UNSIGNED not null default '0', `deleted_at` datetime, foreign key(`course_id`) references `courses`(`id`) on delete restrict);
 
 -- Zrzucanie danych dla tabeli database.lessons: 30 rows
-REPLACE INTO "lessons" ("id", "course_id", "title", "content", "position", "created_at", "updated_at", "estimated_time", "deleted_at") VALUES
+REPLACE INTO `lessons` (`id`, `course_id`, `title`, `content`, `position`, `created_at`, `updated_at`, `estimated_time`, `deleted_at`) VALUES
 	(1, 1, 'Poznajemy język japoński', '<h2>Trzy systemy pisma</h2><p>W języku japońskim używa się trzech podstawowych systemów pisma: <strong>hiragany</strong>, <strong>katakany</strong> i <strong>kanji</strong>. Hiragana służy między innymi do zapisu rodzimych końcówek gramatycznych i wielu japońskich słów. Katakana jest często używana do zapisywania wyrazów obcego pochodzenia, nazw i zapożyczeń. Kanji to znaki pochodzenia chińskiego, które niosą znaczenie.</p><h3>Od czego zacząć?</h3><p>Na początku najlepiej opanować hiraganę, a następnie katakanę. Nie próbuj zapamiętać wszystkich znaków jednego dnia. Ucz się małych grup, zapisuj je ręcznie i czytaj krótkie przykłady.</p><p>W języku japońskim ważna jest regularność. Kilkanaście minut ćwiczeń każdego dnia daje lepsze rezultaty niż długa, rzadka sesja.</p>', 1, '2026-12-11 21:49:12', '2026-12-11 22:16:08', 25, NULL),
 	(2, 1, 'Wymowa i podstawowe zwroty', '<h2>Wymowa</h2><p>Japońska wymowa jest dość regularna. Samogłoski <strong>a, i, u, e, o</strong> wymawia się krótko i wyraźnie. Wiele sylab składa się ze spółgłoski i samogłoski, na przykład ka, ki, ku, ke, ko.</p><h3>Przydatne zwroty</h3><ul><li><strong>Konnichiwa</strong> – dzień dobry.</li><li><strong>Ohayō gozaimasu</strong> – dzień dobry (rano, grzecznie).</li><li><strong>Konbanwa</strong> – dobry wieczór.</li><li><strong>Arigatō gozaimasu</strong> – dziękuję.</li><li><strong>Sumimasen</strong> – przepraszam / proszę o uwagę.</li></ul><p>Dobieraj zwrot do sytuacji. W kontaktach formalnych bezpieczniej używać uprzejmych form zakończonych na <em>gozaimasu</em>.</p>', 2, '2026-12-11 21:49:12', '2026-12-11 22:15:51', 30, NULL),
 	(3, 1, 'Pierwsze zdania', '<h2>Prosty szyk zdania</h2><p>Typowy szyk japońskiego zdania to temat lub podmiot, dopełnienie, a następnie orzeczenie. Czasownik najczęściej znajduje się na końcu zdania.</p><p>Przykład: <strong>Watashi wa gakusei desu.</strong> – Jestem uczniem/studentem. Partykuła <em>wa</em> wskazuje temat wypowiedzi, a <em>desu</em> pełni funkcję grzecznego łącznika.</p><h3>Pytania</h3><p>Pytanie można utworzyć, dodając na końcu zdania partykułę <strong>ka</strong>. „Anata wa gakusei desu ka?” oznacza „Czy jesteś uczniem/studentem?”.</p><p>Zapamiętaj, że partykuły określają funkcję wyrazów w zdaniu. Nie tłumaczy się ich zwykle jako osobnych słów.</p>', 3, '2026-12-11 21:49:12', '2026-12-11 22:16:04', 30, NULL),
@@ -514,10 +514,10 @@ REPLACE INTO "lessons" ("id", "course_id", "title", "content", "position", "crea
 	(30, 10, 'Aktualizacje i kopie zapasowe', '<h2>Aktualizacje</h2><p>Aktualizacje systemu i aplikacji często usuwają znane luki bezpieczeństwa. Włącz automatyczne aktualizacje tam, gdzie to możliwe, i instaluj je z oficjalnych źródeł.</p><h3>Kopie zapasowe</h3><p>Regularna kopia zapasowa pomaga odzyskać dane po awarii, kradzieży urządzenia lub ataku ransomware. Przechowuj kopie oddzielnie od głównego urządzenia i okresowo sprawdzaj, czy można je odtworzyć.</p><p>Bezpieczeństwo to proces: łącz aktualizacje, kopie zapasowe, ostrożność i silne uwierzytelnianie.</p>', 3, '2026-12-11 21:49:15', '2026-12-11 22:30:32', 30, NULL);
 
 -- Zrzut struktury tabela database.migrations
-CREATE TABLE IF NOT EXISTS "migrations" ("id" integer primary key autoincrement not null, "migration" varchar not null, "batch" integer not null);
+CREATE TABLE IF NOT EXISTS `migrations` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `migration` varchar(255) not null, `batch` BIGINT UNSIGNED not null);
 
 -- Zrzucanie danych dla tabeli database.migrations: 23 rows
-REPLACE INTO "migrations" ("id", "migration", "batch") VALUES
+REPLACE INTO `migrations` (`id`, `migration`, `batch`) VALUES
 	(1, '0001_01_01_000000_create_users_table', 1),
 	(2, '0001_01_01_000001_create_cache_table', 1),
 	(3, '0001_01_01_000002_create_jobs_table', 1),
@@ -543,57 +543,108 @@ REPLACE INTO "migrations" ("id", "migration", "batch") VALUES
 	(23, '2026_12_07_212304_create_course_required_lessons_table', 1);
 
 -- Zrzut struktury tabela database.password_reset_tokens
-CREATE TABLE IF NOT EXISTS "password_reset_tokens" ("email" varchar not null, "token" varchar not null, "created_at" datetime, primary key ("email"));
+CREATE TABLE IF NOT EXISTS `password_reset_tokens` (`email` varchar(255) not null, `token` varchar(255) not null, `created_at` datetime, primary key (`email`));
 ;
 
 -- Zrzucanie danych dla tabeli database.password_reset_tokens: 0 rows
 
 -- Zrzut struktury tabela database.roles
-CREATE TABLE IF NOT EXISTS "roles" ("id" integer primary key autoincrement not null, "name" varchar not null, "created_at" datetime, "updated_at" datetime);
-CREATE UNIQUE INDEX "roles_name_unique" on "roles" ("name");
-
--- Zrzucanie danych dla tabeli database.roles: 2 rows
-REPLACE INTO "roles" ("id", "name", "created_at", "updated_at") VALUES
-	(1, 'Administrator', '2026-12-11 22:51:47', NULL),
-	(2, 'Kursant', '2026-12-11 22:51:48', NULL);
+CREATE TABLE IF NOT EXISTS `roles` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` varchar(255) not null, `created_at` datetime, `updated_at` datetime);
+CREATE UNIQUE INDEX `roles_name_unique` on `roles` (`name`);
 
 -- Zrzut struktury tabela database.sessions
-CREATE TABLE IF NOT EXISTS "sessions" ("id" varchar not null, "user_id" integer, "ip_address" varchar, "user_agent" text, "payload" text not null, "last_activity" integer not null, primary key ("id"));
+CREATE TABLE IF NOT EXISTS `sessions` (`id` varchar(255) not null, `user_id` BIGINT UNSIGNED, `ip_address` varchar(255), `user_agent` text, `payload` text not null, `last_activity` BIGINT UNSIGNED not null, primary key (`id`));
 ;
-CREATE INDEX "sessions_user_id_index" on "sessions" ("user_id");
-CREATE INDEX "sessions_last_activity_index" on "sessions" ("last_activity");
+CREATE INDEX `sessions_user_id_index` on `sessions` (`user_id`);
+CREATE INDEX `sessions_last_activity_index` on `sessions` (`last_activity`);
 
 -- Zrzucanie danych dla tabeli database.sessions: 1 rows
-REPLACE INTO "sessions" ("id", "user_id", "ip_address", "user_agent", "payload", "last_activity") VALUES
+REPLACE INTO `sessions` (`id`, `user_id`, `ip_address`, `user_agent`, `payload`, `last_activity`) VALUES
 	('7CLOFethMkwQDyrTmrd5hWeSP4RejFpaigEQ8uAQ', 1, '127.0.0.1', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36', 'eyJfdG9rZW4iOiJ6MUV0UkJuWTBJZ3B2aUFWQmpEOWltRmRNQWY4N0pOOG12QndMMlBuIiwidXJsIjp7ImludGVuZGVkIjoiaHR0cDpcL1wvbG9jYWxob3N0OjgwMDBcL2Rhc2hib2FyZCJ9LCJfcHJldmlvdXMiOnsidXJsIjoiaHR0cDpcL1wvbG9jYWxob3N0OjgwMDBcL2NvdXJzZXNcLzYiLCJyb3V0ZSI6ImNvdXJzZXMuc2hvdyJ9LCJfZmxhc2giOnsib2xkIjpbXSwibmV3IjpbXX0sImxvZ2luX3dlYl81OWJhMzZhZGRjMmIyZjk0MDE1ODBmMDE0YzdmNThlYTRlMzA5ODlkIjoxLCJwYXNzd29yZF9oYXNoX3dlYiI6ImYzNDc4ODFjODNmMDllYjQwOWE3ZDZhNjA4ZDUxZGYwNzZjZGExNGMxOWU5ZDc1ZmY3NGFkYmM5ZDkyNzI5NDIifQ==', 1797028988);
 
 -- Zrzut struktury tabela database.user_courses
-CREATE TABLE IF NOT EXISTS "user_courses" ("user_id" integer not null, "course_id" integer not null, "completed" tinyint(1) not null default '0', "completed_at" time, "created_at" datetime, "updated_at" datetime, foreign key("user_id") references "users"("id") on delete cascade, foreign key("course_id") references "courses"("id") on delete cascade);
-CREATE UNIQUE INDEX "user_courses_user_id_course_id_unique" on "user_courses" ("user_id", "course_id");
+CREATE TABLE IF NOT EXISTS `user_courses` (`user_id` BIGINT UNSIGNED not null, `course_id` BIGINT UNSIGNED not null, `completed` tinyint(1) not null default '0', `completed_at` time, `created_at` datetime, `updated_at` datetime, foreign key(`user_id`) references `users`(`id`) on delete cascade, foreign key(`course_id`) references `courses`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `user_courses_user_id_course_id_unique` on `user_courses` (`user_id`, `course_id`);
 
 -- Zrzucanie danych dla tabeli database.user_courses: 3 rows
-REPLACE INTO "user_courses" ("user_id", "course_id", "completed", "completed_at", "created_at", "updated_at") VALUES
+REPLACE INTO `user_courses` (`user_id`, `course_id`, `completed`, `completed_at`, `created_at`, `updated_at`) VALUES
 	(1, 2, 0, NULL, '2026-12-11 22:42:50', '2026-12-11 22:42:50'),
 	(1, 3, 1, '2026-12-11 21:57:27', '2026-12-11 21:52:09', '2026-12-11 21:57:34'),
 	(1, 6, 0, NULL, '2026-12-11 21:56:05', '2026-12-11 22:27:11');
 
 -- Zrzut struktury tabela database.user_lessons
-CREATE TABLE IF NOT EXISTS "user_lessons" ("id" integer primary key autoincrement not null, "user_id" integer not null, "lesson_id" integer not null, "completed" tinyint(1) not null default '0', "completed_at" time, "created_at" datetime, "updated_at" datetime, foreign key("user_id") references "users"("id") on delete cascade, foreign key("lesson_id") references "lessons"("id") on delete cascade);
-CREATE UNIQUE INDEX "user_lessons_user_id_lesson_id_unique" on "user_lessons" ("user_id", "lesson_id");
+CREATE TABLE IF NOT EXISTS `user_lessons` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `user_id` BIGINT UNSIGNED not null, `lesson_id` BIGINT UNSIGNED not null, `completed` tinyint(1) not null default '0', `completed_at` time, `created_at` datetime, `updated_at` datetime, foreign key(`user_id`) references `users`(`id`) on delete cascade, foreign key(`lesson_id`) references `lessons`(`id`) on delete cascade);
+CREATE UNIQUE INDEX `user_lessons_user_id_lesson_id_unique` on `user_lessons` (`user_id`, `lesson_id`);
 
 -- Zrzucanie danych dla tabeli database.user_lessons: 3 rows
-REPLACE INTO "user_lessons" ("id", "user_id", "lesson_id", "completed", "completed_at", "created_at", "updated_at") VALUES
+REPLACE INTO `user_lessons` (`id`, `user_id`, `lesson_id`, `completed`, `completed_at`, `created_at`, `updated_at`) VALUES
 	(1, 1, 7, 1, '2026-12-11 21:52:35', '2026-12-11 21:52:35', '2026-12-11 21:52:35'),
 	(2, 1, 8, 1, '2026-12-11 21:55:26', '2026-12-11 21:55:26', '2026-12-11 21:55:26'),
 	(3, 1, 9, 1, '2026-12-11 21:55:27', '2026-12-11 21:55:27', '2026-12-11 21:55:27');
 
 -- Zrzut struktury tabela database.users
-CREATE TABLE IF NOT EXISTS "users" ("id" integer primary key autoincrement not null, "name" varchar not null, "email" varchar not null, "email_verified_at" datetime, "password" varchar not null, "remember_token" varchar, "created_at" datetime, "updated_at" datetime, "role_id" integer not null, foreign key("role_id") references "roles"("id") on delete restrict);
-CREATE UNIQUE INDEX "users_email_unique" on "users" ("email");
+CREATE TABLE IF NOT EXISTS `users` (`id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, `name` varchar(255) not null, `email` varchar(255) not null, `email_verified_at` datetime, `password` varchar(255) not null, `remember_token` varchar(255), `created_at` datetime, `updated_at` datetime, `role_id` BIGINT UNSIGNED not null, foreign key(`role_id`) references `roles`(`id`) on delete restrict);
+CREATE UNIQUE INDEX `users_email_unique` on `users` (`email`);
 
 -- Zrzucanie danych dla tabeli database.users: 1 rows
-REPLACE INTO "users" ("id", "name", "email", "email_verified_at", "password", "remember_token", "created_at", "updated_at", "role_id") VALUES
+REPLACE INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`, `role_id`) VALUES
 	(1, 'Testowy Test', 'testowy@test.test', NULL, '$2y$12$waDhxzs6oCFrFmU2U4j18.ECZTviVWpXTQfbRzuB549uIMMOBun5K', NULL, '2026-12-11 21:51:01', '2026-12-11 21:51:01', 1);
+
+-- Konta preview (hasla bcrypt: Admin123!@ oraz Testowy123!).
+INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`, `role_id`)
+SELECT 2, 'Administrator Preview', 'admin@preview.test', NULL, '$2y$12$bjPb29VWd8h0O4OlKzO.qeXkzFKU9TCuSH1MLdbW6hOmdXxWVI7ay', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `email` = 'admin@preview.test');
+INSERT INTO `users` (`id`, `name`, `email`, `email_verified_at`, `password`, `remember_token`, `created_at`, `updated_at`, `role_id`)
+SELECT 3, 'Testowy Kursant', 'testowy@preview.test', NULL, '$2y$12$qI2AAABiYLTm5DY6zjBK3.eteY6F9UWsLFTCXYTHOV.CpolD4ZAlK', NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 2
+WHERE NOT EXISTS (SELECT 1 FROM `users` WHERE `email` = 'testowy@preview.test');
+
+-- Kursy, lekcje i egzaminy preview.
+INSERT IGNORE INTO `courses` (`id`, `title`, `description`, `category_id`, `difficulty`, `created_at`, `updated_at`, `deleted_at`) VALUES
+(11, 'Podstawy SQL i baz danych', 'Relacyjne bazy danych, zapytania SQL i praca z danymi.', 2, 'beginner', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL),
+(12, 'Komunikacja i praca zespolowa', 'Jasna komunikacja, wspolpraca i rozwiazywanie problemow.', 5, 'beginner', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, NULL);
+INSERT IGNORE INTO `lessons` (`id`, `course_id`, `title`, `content`, `position`, `created_at`, `updated_at`, `estimated_time`, `deleted_at`) VALUES
+(31,11,'Relacyjne bazy danych','<h2>Tabele i relacje</h2><p>Klucz glowny identyfikuje rekord, a klucz obcy laczy go z rekordem innej tabeli.</p>',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,20,NULL),
+(32,11,'Podstawowe zapytania SELECT','<h2>Pobieranie danych</h2><p>SELECT wybiera kolumny, FROM tabele, WHERE filtruje, a ORDER BY sortuje wyniki.</p>',2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,25,NULL),
+(33,11,'Laczenie tabel i agregacje','<h2>JOIN i GROUP BY</h2><p>JOIN laczy dane, COUNT je zlicza, a GROUP BY grupuje rekordy.</p>',3,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,30,NULL),
+(34,12,'Jasne przekazywanie informacji','<h2>Komunikat i kontekst</h2><p>Dobry komunikat okresla cel, kontekst i oczekiwane dzialanie.</p>',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,20,NULL),
+(35,12,'Wspolpraca i podzial zadan','<h2>Wspolny cel</h2><p>Ustal wlasciciela zadania, termin i sposob zglaszania przeszkod.</p>',2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,25,NULL),
+(36,12,'Informacja zwrotna','<h2>Rozmowa o pracy</h2><p>Konkretna informacja zwrotna opisuje zachowanie, wplyw i kolejny krok.</p>',3,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,25,NULL);
+INSERT IGNORE INTO `exams` (`id`, `course_id`, `title`, `description`, `passing_percentage`, `position`, `created_at`, `updated_at`, `deleted_at`, `duration_minutes`, `max_attempts`) VALUES
+(11,11,'Egzamin: podstawy SQL','Podstawy relacyjnych baz danych i SQL.',60,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,NULL,20,3),
+(12,12,'Egzamin: praca zespolowa','Zasady komunikacji i wspolpracy.',60,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,NULL,20,3);
+INSERT IGNORE INTO `course_required_lessons` (`id`,`course_id`,`lesson_id`,`created_at`,`updated_at`) VALUES
+(31,11,31,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(32,11,32,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(33,11,33,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(34,12,34,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(35,12,35,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(36,12,36,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `course_required_exams` (`id`,`course_id`,`exam_id`,`created_at`,`updated_at`) VALUES (11,11,11,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(12,12,12,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `exam_required_lessons` (`id`,`exam_id`,`lesson_id`,`created_at`,`updated_at`) VALUES
+(31,11,31,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(32,11,32,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(33,11,33,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(34,12,34,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(35,12,35,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(36,12,36,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `exam_questions` (`id`,`exam_id`,`content`,`position`,`created_at`,`updated_at`) VALUES
+(101,11,'Ktory element jednoznacznie identyfikuje rekord?',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(102,11,'Ktora klauzula filtruje rekordy?',2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(103,11,'Do czego sluzy JOIN?',3,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(104,11,'Ktora funkcja zlicza rekordy?',4,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(105,11,'Co robi klucz obcy?',5,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(106,12,'Co powinien zawierac jasny komunikat?',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(107,12,'Co ustala odpowiedzialnosc za zadanie?',2,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(108,12,'Jak przekazac informacje zwrotna?',3,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(109,12,'Co zrobic, gdy ustalenia sa niejasne?',4,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(110,12,'Co wspiera skuteczna wspolprace?',5,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `exam_answers` (`id`,`exam_question_id`,`content`,`is_correct`,`created_at`,`updated_at`) VALUES
+(401,101,'Klucz glowny',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(402,101,'Klucz obcy',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(403,101,'Indeks',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(404,101,'Nazwa bazy',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(405,102,'WHERE',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(406,102,'ORDER BY',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(407,102,'GROUP BY',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(408,102,'INSERT',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(409,103,'Laczy rekordy z tabel',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(410,103,'Usuwa tabele',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(411,103,'Zmienia typ kolumny',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(412,103,'Sortuje baze',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(413,104,'COUNT',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(414,104,'RENAME',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(415,104,'UPDATE',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(416,104,'ORDER',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(417,105,'Wskazuje relacje z inna tabela',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(418,105,'Nadaje role',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(419,105,'Kopiuje baze',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(420,105,'Ukrywa kolumne',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(421,106,'Cel, kontekst i oczekiwane dzialanie',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(422,106,'Same skroty',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(423,106,'Sprzeczne polecenia',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(424,106,'Sam termin',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(425,107,'Wlasciciel zadania i termin',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(426,107,'Brak ustalen',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(427,107,'Losowy wybor',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(428,107,'Brak podzialu',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(429,108,'Opisac zachowanie i jego wplyw',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(430,108,'Oceniac osobe bez przykladu',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(431,108,'Czekac do konca projektu',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(432,108,'Przekazac niejasna uwage',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(433,109,'Dopytac i potwierdzic rozumienie',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(434,109,'Zrobic wlasne zalozenie',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(435,109,'Pominac zadanie',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(436,109,'Zmienic temat',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(437,110,'Jasna komunikacja i podzial odpowiedzialnosci',1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(438,110,'Brak informacji',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(439,110,'Nieustalone cele',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(440,110,'Unikanie pytan',0,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+
+-- Kursant ukonczyl wszystkie lekcje i egzaminy z wynikiem 100%.
+INSERT IGNORE INTO `user_courses` (`user_id`,`course_id`,`completed`,`completed_at`,`created_at`,`updated_at`) VALUES (3,11,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(3,12,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `user_lessons` (`id`,`user_id`,`lesson_id`,`completed`,`completed_at`,`created_at`,`updated_at`) VALUES
+(4,3,31,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(5,3,32,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(6,3,33,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),
+(7,3,34,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(8,3,35,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(9,3,36,1,CURRENT_TIME,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP);
+INSERT IGNORE INTO `exam_attempts` (`id`,`exam_id`,`user_id`,`correct_answers`,`total_questions`,`percentage`,`passed`,`started_at`,`completed_at`,`created_at`,`updated_at`,`duration_minutes`,`cooldown_until`,`answers_draft`) VALUES
+(2,11,3,5,5,100,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,20,NULL,NULL),(3,12,3,5,5,100,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP,20,NULL,NULL);
+INSERT IGNORE INTO `exam_attempt_answers` (`exam_attempt_id`,`exam_question_id`,`exam_answer_id`,`question_content`,`answer_content`,`is_correct`,`created_at`,`updated_at`)
+SELECT 2,q.`id`,a.`id`,q.`content`,a.`content`,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM `exam_questions` q JOIN `exam_answers` a ON a.`exam_question_id`=q.`id` AND a.`is_correct`=1 WHERE q.`exam_id`=11;
+INSERT IGNORE INTO `exam_attempt_answers` (`exam_attempt_id`,`exam_question_id`,`exam_answer_id`,`question_content`,`answer_content`,`is_correct`,`created_at`,`updated_at`)
+SELECT 3,q.`id`,a.`id`,q.`content`,a.`content`,1,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP FROM `exam_questions` q JOIN `exam_answers` a ON a.`exam_question_id`=q.`id` AND a.`is_correct`=1 WHERE q.`exam_id`=12;
 
 /*!40103 SET TIME_ZONE=IFNULL(@OLD_TIME_ZONE, 'system') */;
 /*!40101 SET SQL_MODE=IFNULL(@OLD_SQL_MODE, '') */;

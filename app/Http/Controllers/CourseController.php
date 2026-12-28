@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Course;
-use App\Models\Lesson;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -13,14 +12,15 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    private function filteredCourses(Request $request){
-    $query = Course::query();
+    private function filteredCourses(Request $request)
+    {
+        $query = Course::query();
 
-    if(auth()->user()->isAdmin()){
-        $query->withTrashed();
-    }
+        if (auth()->user()->isAdmin()) {
+            $query->withTrashed();
+        }
 
-    return $query
+        return $query
             ->with('category')
             ->withCount('lessons')
             ->withSum('lessons', 'estimated_time')
@@ -60,15 +60,15 @@ class CourseController extends Controller
             $courses = $this->filteredCourses($request)->paginate(12);
 
             return response()->json([
-                'html' => view('courses.cards', compact('courses'))->render(),
+                'html' => view('courses.partials.course-cards', compact('courses'))->render(),
                 'hasMore' => $courses->hasMorePages(),
-                'nextPage' => $courses->currentPage() + 1
+                'nextPage' => $courses->currentPage() + 1,
             ]);
         } catch (QueryException $e) {
             report($e);
 
             return response()->json([
-                'error' => 'Wystąpił błąd bazy danych podczas pobierania kursów.'
+                'error' => 'Wystąpił błąd bazy danych podczas pobierania kursów.',
             ], 500);
         }
     }
@@ -86,7 +86,7 @@ class CourseController extends Controller
      */
     public function store(Request $request)
     {
-        if(!auth()->user()->isAdmin()){
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', 'Nie masz uprawnień do tworzenia kursów.');
         }
 
@@ -97,7 +97,7 @@ class CourseController extends Controller
                 'category_id' => ['required', 'exists:categories,id'],
                 'difficulty' => [
                     'required',
-                    'in:beginner,easy,intermediate,advanced,expert'
+                    'in:beginner,easy,intermediate,advanced,expert',
                 ],
             ],
             [
@@ -110,7 +110,7 @@ class CourseController extends Controller
                 'difficulty.in' => 'Wybrany poziom trudności jest nieprawidłowy.',
             ]
         );
-        try{
+        try {
             $course = Course::create($validated);
         } catch (QueryException $e) {
             report($e);
@@ -129,13 +129,13 @@ class CourseController extends Controller
      */
     public function show(Course $course)
     {
-        if(!$course->exists){
+        if (! $course->exists) {
             return redirect()
                 ->route('courses.index')
                 ->with('error', 'Kurs nie istnieje.');
         }
 
-        try{
+        try {
             if (auth()->user()->isAdmin()) {
                 $course->load([
                     'category',
@@ -152,7 +152,7 @@ class CourseController extends Controller
 
             $categories = Category::orderBy('name')->get();
 
-            return view('courses.show', compact('course', 'categories'));    
+            return view('courses.show', compact('course', 'categories'));
         } catch (QueryException $e) {
             report($e);
 
@@ -175,7 +175,7 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course): RedirectResponse
     {
-        if(!auth()->user()->isAdmin()){
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', 'Nie masz uprawnień do edycji kursów.');
         }
 
@@ -198,7 +198,7 @@ class CourseController extends Controller
             ]
         );
 
-        try{
+        try {
             $course->update($validated);
         } catch (QueryException $e) {
             report($e);
@@ -218,11 +218,11 @@ class CourseController extends Controller
      */
     public function destroy(Course $course)
     {
-        if(!auth()->user()->isAdmin()){
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', 'Nie masz uprawnień do archiwizacji kursów.');
         }
 
-        try{
+        try {
             $course->delete();
         } catch (QueryException $e) {
             report($e);
@@ -238,15 +238,15 @@ class CourseController extends Controller
 
     public function restore(Course $course)
     {
-        if(!auth()->user()->isAdmin()){
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()->with('error', 'Nie masz uprawnień do przywracania kursów.');
         }
 
-        if (!$course->trashed()) {
+        if (! $course->trashed()) {
             return redirect()->back()
                 ->with('warning', 'Ten kurs nie jest zarchiwizowany.');
         }
-        
+
         try {
             $course->restore();
         } catch (QueryException $e) {
@@ -263,7 +263,7 @@ class CourseController extends Controller
 
     public function forceDestroy(string $course): RedirectResponse
     {
-        if(!auth()->user()->isAdmin()){
+        if (! auth()->user()->isAdmin()) {
             return redirect()
                 ->back()
                 ->with('error', 'Nie masz uprawnień do trwałego usuwania kursów.');
@@ -271,7 +271,7 @@ class CourseController extends Controller
 
         $course = Course::withTrashed()->findOrFail(($course));
 
-        try{
+        try {
             $course->forceDelete();
         } catch (QueryException $e) {
             report($e);

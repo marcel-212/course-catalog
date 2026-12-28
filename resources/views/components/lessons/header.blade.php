@@ -3,10 +3,14 @@
 <div class="mb-6 bg-white rounded-xl shadow-sm border border-gray-200 p-5">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-3">
         <div>
-            <a href="{{ route('courses.show', $course) }}"
-               class="text-sm text-indigo-600 hover:text-indigo-800">
-                ← Powrót do kursu
-            </a>
+            <x-ui.button
+                :href="route('courses.show', $course)"
+                variant="ghost"
+                size="sm"
+                icon="heroicon-o-arrow-left"
+            >
+                Powrót do kursu
+            </x-ui.button>
 
             <h1 class="text-xl font-bold text-gray-900 mt-1">
                 {{ $course->title }}

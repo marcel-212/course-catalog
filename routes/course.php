@@ -13,6 +13,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/courses', [CourseController::class, 'store'])
         ->name('courses.store');
 
+    Route::get('/courses/load-more', [CourseController::class, 'loadMore'])
+        ->name('courses.loadMore');
+
     Route::get('/courses/{course}', [CourseController::class, 'show'])
         ->withTrashed()
         ->name('courses.show');
@@ -30,13 +33,9 @@ Route::middleware('auth')->group(function () {
         ->withTrashed()
         ->name('courses.restore');
 
-    Route::get('/courses/load-more', [CourseController::class, 'loadMore'])
-        ->name('courses.loadMore');
-
     Route::post('/courses/{course}/enroll', [CourseEnrollmentController::class, 'store'])
         ->name('courses.enroll');
 
-        
     Route::get('/courses/{course}/certificate', [CertificateController::class, 'download'])
         ->name('courses.certificate');
 });

@@ -4,33 +4,28 @@
 
     <div>
         @if ($previousLesson)
-            <a href="{{ route('lessons.show', [$course, $previousLesson]) }}"
-               class="inline-flex flex-col text-left">
-
-                <span class="text-xs text-gray-500">
-                    Poprzednia lekcja
-                </span>
-
-                <span class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
-                    ← {{ $previousLesson->title }}
-                </span>
-            </a>
+            <x-ui.button
+                :href="route('lessons.show', [$course, $previousLesson])"
+                variant="secondary"
+                size="sm"
+                icon="heroicon-o-arrow-left"
+            >
+                Poprzednia: {{ $previousLesson->title }}
+            </x-ui.button>
         @endif
     </div>
 
     <div>
         @if ($nextLesson)
-            <a href="{{ route('lessons.show', [$course, $nextLesson]) }}"
-               class="inline-flex flex-col text-right">
-
-                <span class="text-xs text-gray-500">
-                    Następna lekcja
-                </span>
-
-                <span class="text-sm font-medium text-indigo-600 hover:text-indigo-800">
-                    {{ $nextLesson->title }} →
-                </span>
-            </a>
+            <x-ui.button
+                :href="route('lessons.show', [$course, $nextLesson])"
+                variant="primary"
+                size="sm"
+                icon="heroicon-o-arrow-right"
+                icon-position="end"
+            >
+                Następna: {{ $nextLesson->title }}
+            </x-ui.button>
         @else
             <span class="text-sm text-green-700 font-medium">
                 Ostatnia lekcja

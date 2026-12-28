@@ -120,27 +120,27 @@
                         @if ($user->isAdmin())
                             <div class="flex flex-row gap-2 lg:flex-col lg:w-32 flex-shrink-0">
 
-                                <x-lessons.create-lesson
-                                    :course="$course"
-                                    :lesson="$lesson"
-                                />
+                                @include('forms.lessons.lesson-form', [
+                                    'course' => $course,
+                                    'lesson' => $lesson,
+                                ])
 
                                 @if ($lesson->trashed())
-                                    <x-lessons.restore-lesson
-                                        :course="$course"
-                                        :lesson="$lesson"
-                                    />
+                                    @include('forms.lessons.lesson-restore', [
+                                        'course' => $course,
+                                        'lesson' => $lesson,
+                                    ])
                                 @else
-                                    <x-lessons.delete-lesson
-                                        :course="$course"
-                                        :lesson="$lesson"
-                                    />
+                                    @include('forms.lessons.lesson-delete', [
+                                        'course' => $course,
+                                        'lesson' => $lesson,
+                                    ])
                                 @endif
 
-                                <x-lessons.force-delete-lesson
-                                    :course="$course"
-                                    :lesson="$lesson"
-                                />
+                                @include('forms.lessons.lesson-force-delete', [
+                                    'course' => $course,
+                                    'lesson' => $lesson,
+                                ])
 
                             </div>
                         @endif
