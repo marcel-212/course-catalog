@@ -15,8 +15,8 @@
         <article class="rounded-lg border border-gray-100 bg-gray-50 p-4">
             <p class="text-sm font-medium text-gray-500">Ukończone kursy</p>
             <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ $dashboardStats['completed_courses'] }}
-                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_courses'] }}</span>
+                {{ $dashboardStats['completed_courses'] }} {{ \App\Services\PolishPlural::format($dashboardStats['completed_courses'], 'kurs', 'kursy', 'kursów') }}
+                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_courses'] }} {{ \App\Services\PolishPlural::format($dashboardStats['total_courses'], 'kurs', 'kursy', 'kursów') }}</span>
             </p>
             <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Postęp ukończenia kursów" aria-valuenow="{{ $dashboardStats['course_completion_percentage'] }}" aria-valuemin="0" aria-valuemax="100">
                 <div class="h-full rounded-full bg-green-500" style="width: {{ $dashboardStats['course_completion_percentage'] }}%"></div>
@@ -27,8 +27,8 @@
         <article class="rounded-lg border border-gray-100 bg-gray-50 p-4">
             <p class="text-sm font-medium text-gray-500">Ukończone lekcje</p>
             <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ $dashboardStats['completed_lessons'] }}
-                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_lessons'] }}</span>
+                {{ $dashboardStats['completed_lessons'] }} {{ \App\Services\PolishPlural::format($dashboardStats['completed_lessons'], 'lekcja', 'lekcje', 'lekcji') }}
+                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_lessons'] }} {{ \App\Services\PolishPlural::format($dashboardStats['total_lessons'], 'lekcja', 'lekcje', 'lekcji') }}</span>
             </p>
             <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Postęp ukończenia lekcji" aria-valuenow="{{ $dashboardStats['lesson_completion_percentage'] }}" aria-valuemin="0" aria-valuemax="100">
                 <div class="h-full rounded-full bg-indigo-500" style="width: {{ $dashboardStats['lesson_completion_percentage'] }}%"></div>
@@ -39,8 +39,8 @@
         <article class="rounded-lg border border-gray-100 bg-gray-50 p-4">
             <p class="text-sm font-medium text-gray-500">Zaliczone egzaminy</p>
             <p class="mt-2 text-2xl font-bold text-gray-900">
-                {{ $dashboardStats['passed_exams'] }}
-                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_exams'] }}</span>
+                {{ $dashboardStats['passed_exams'] }} {{ \App\Services\PolishPlural::format($dashboardStats['passed_exams'], 'egzamin', 'egzaminy', 'egzaminów') }}
+                <span class="text-base font-medium text-gray-500">/ {{ $dashboardStats['total_exams'] }} {{ \App\Services\PolishPlural::format($dashboardStats['total_exams'], 'egzamin', 'egzaminy', 'egzaminów') }}</span>
             </p>
             <div class="mt-3 h-2 overflow-hidden rounded-full bg-gray-200" role="progressbar" aria-label="Postęp zaliczenia egzaminów" aria-valuenow="{{ $dashboardStats['exam_completion_percentage'] }}" aria-valuemin="0" aria-valuemax="100">
                 <div class="h-full rounded-full bg-amber-500" style="width: {{ $dashboardStats['exam_completion_percentage'] }}%"></div>
@@ -66,7 +66,7 @@
     <div class="mt-5 rounded-lg border border-gray-100 p-4">
         <div class="mb-3 flex items-center justify-between gap-3">
             <h3 class="text-sm font-semibold text-gray-800">Poziomy zapisanych kursów</h3>
-            <span class="text-xs text-gray-500">{{ $dashboardStats['total_courses'] }} kursów</span>
+            <span class="text-xs text-gray-500">{{ $dashboardStats['total_courses'] }} {{ \App\Services\PolishPlural::format($dashboardStats['total_courses'], 'kurs', 'kursy', 'kursów') }}</span>
         </div>
 
         <div class="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
@@ -82,7 +82,7 @@
                         <span class="text-gray-600">{{ $level['label'] }}</span>
                         <span class="font-medium text-gray-700">{{ $level['count'] }}</span>
                     </div>
-                    <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="img" aria-label="{{ $level['label'] }}: {{ $level['count'] }} kursów">
+                    <div class="h-2 overflow-hidden rounded-full bg-gray-100" role="img" aria-label="{{ $level['label'] }}: {{ $level['count'] }} {{ \App\Services\PolishPlural::format($level['count'], 'kurs', 'kursy', 'kursów') }}">
                         <div class="h-full rounded-full bg-sky-500" style="width: {{ $levelPercentage }}%"></div>
                     </div>
                 </div>

@@ -13,16 +13,19 @@ class CourseEnrollmentController extends Controller
     public function store(Course $course): RedirectResponse
     {
         $user = auth()->user();
+        if (! $user->isStudent()) {
+            return back()->with('error', 'Tylko kursant może zapisać się na kurs.');
+        }
 
-        if($user->courses()->where('courses.id', $course->id)->exists()){
+        if ($user->courses()->where('courses.id', $course->id)->exists()) {
             return redirect()
                 ->back()
                 ->with('error', 'Jesteś już zapisany na ten kurs');
         }
 
-        try{
+        try {
             $user->courses()->attach($course->id);
-        } catch (QueryException $e){
+        } catch (QueryException $e) {
             report($e);
 
             return redirect()
@@ -38,12 +41,15 @@ class CourseEnrollmentController extends Controller
     public function toggleLesson(CourseCompletionService $completionService, Course $course, Lesson $lesson): RedirectResponse
     {
         $user = auth()->user();
+        if (! $user->isStudent()) {
+            return back()->with('error', 'Nie masz uprawnień do zmiany postępu lekcji.');
+        }
 
         if ($lesson->course_id !== $course->id) {
             return back()->with('error', 'Lekcja nie należy do kursu.');
         }
 
-        if (!$user->courses()->where('courses.id', $course->id)->exists()) {
+        if (! $user->courses()->where('courses.id', $course->id)->exists()) {
             return back()->with('error', 'Nie jesteś zapisany na ten kurs.');
         }
 
@@ -55,8 +61,8 @@ class CourseEnrollmentController extends Controller
 
             $user->lessons()->syncWithoutDetaching([
                 $lesson->id => [
-                    'completed' => !$isCompleted,
-                    'completed_at' => !$isCompleted ? now() : null,
+                    'completed' => ! $isCompleted,
+                    'completed_at' => ! $isCompleted ? now() : null,
                 ],
             ]);
 

@@ -29,8 +29,12 @@ class ExamController extends Controller
 
         $user = auth()->user();
 
-        if (! $user->isAdmin() && ! $user->courses()
-            ->where('courses.id', $course->id)->exists()) {
+        $canManageCourse = $user->can('manageContent', $course);
+
+        $isEnrolledStudent = $user->isStudent()
+            && $user->courses()->where('courses.id', $course->id)->exists();
+
+        if (! $canManageCourse && ! $isEnrolledStudent) {
             return redirect()
                 ->route('courses.show', $course)
                 ->with('error', 'Nie jesteś zapisany na ten kurs.');
@@ -92,7 +96,7 @@ class ExamController extends Controller
             }
 
             // Wymagania sprawdzamy tylko przed pierwszym rozpoczęciem.
-            if (! $attempt && ! $user->isAdmin()) {
+            if (! $attempt && ! $user->isAdmin() && ! $canManageCourse) {
                 $exam->load([
                     'requiredLessons',
                     'requiredExams',
@@ -201,10 +205,12 @@ class ExamController extends Controller
             return view('exams.show', compact(
                 'course',
                 'exam',
+                'user',
                 'attempt',
                 'completedLessons',
                 'passedExamIds',
                 'isAdmin',
+                'canManageCourse',
                 'isCompleted',
                 'isStarted',
                 'totalExams',
@@ -230,6 +236,9 @@ class ExamController extends Controller
         ExamAttempt $attempt
     ): RedirectResponse {
         $user = auth()->user();
+        if ($user->isInstructor()) {
+            return back()->with('error', 'Prowadzący nie może zdawać egzaminów z własnego kursu.');
+        }
 
         if ((int) $exam->course_id !== (int) $course->id) {
             return back()->with('error', 'Egzamin nie należy do tego kursu.');
@@ -275,13 +284,16 @@ class ExamController extends Controller
     public function start(Course $course, Exam $exam): RedirectResponse
     {
         $user = auth()->user();
+        if ($user->isInstructor()) {
+            return back()->with('error', 'Prowadzący nie może rozpoczynać egzaminów.');
+        }
 
         if ((int) $exam->course_id !== (int) $course->id) {
             return back()->with('error', 'Egzamin nie należy do tego kursu.');
         }
 
-        if (! $user->isAdmin() && ! $user->courses()
-            ->where('courses.id', $course->id)->exists()) {
+        if (! $user->isAdmin() && (! $user->isStudent() || ! $user->courses()
+            ->where('courses.id', $course->id)->exists())) {
             return back()->with('error', 'Nie jesteś zapisany na ten kurs.');
         }
 
@@ -409,8 +421,8 @@ class ExamController extends Controller
 
     public function store(Request $request, Course $course): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            return back()->with('error', 'Nie masz uprawnień do dodawania egzaminów.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania egzaminami tego kursu.');
         }
 
         $validator = Validator::make($request->all(), [
@@ -567,6 +579,11 @@ class ExamController extends Controller
         ExamAttempt $attempt
     ): JsonResponse {
         $user = auth()->user();
+        if ($user->isInstructor()) {
+            return response()->json([
+                'message' => 'Prowadzący nie może zapisywać odpowiedzi do egzaminu.',
+            ], 403);
+        }
 
         if ((int) $exam->course_id !== (int) $course->id ||
             (int) $attempt->exam_id !== (int) $exam->id ||
@@ -650,8 +667,8 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (! auth()->user()->isAdmin()) {
-            return back()->with('error', 'Nie masz uprawnień do edycji egzaminów.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania egzaminami tego kursu.');
         }
 
         if ((int) $exam->course_id !== (int) $course->id) {
@@ -804,9 +821,8 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do archiwizowania egzaminów.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania egzaminami tego kursu.');
         }
 
         if ((int) $exam->course_id !== (int) $course->id) {
@@ -843,9 +859,8 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do przywracania egzaminów.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania egzaminami tego kursu.');
         }
 
         if ((int) $exam->course_id !== (int) $course->id) {
@@ -882,9 +897,8 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do usuwania egzaminów.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania egzaminami tego kursu.');
         }
 
         if ((int) $exam->course_id !== (int) $course->id) {

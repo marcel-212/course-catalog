@@ -6,7 +6,7 @@ Aplikacja do katalogowania kursów online. Użytkownicy mogą zapisywać się na
 
 - PHP 8.3 lub nowszy i Composer
 - Node.js oraz npm
-- XAMPP z MySQL/MariaDB; Apache można wykorzystać jako serwer WWW
+- XAMPP z MySQL/MariaDB
 - Laravel 13
 
 ## Instalacja i uruchomienie
@@ -52,11 +52,14 @@ Aplikacja do katalogowania kursów online. Użytkownicy mogą zapisywać się na
 
 ## Konta testowe
 
-| Rola | E-mail | Hasło |
-| --- | --- | --- |
-| Administrator | `admin@preview.test` | `Admin123!@` |
-| Kursant | `testowy@preview.test` | `Testowy123!` |
+| Rola | Imię i nazwisko | E-mail | Hasło |
+| --- | --- | --- | --- |
+| Administrator | Administrator Preview | `admin@preview.test` | `Admin123!@` |
+| Kursant | Testowy Kursant | `testowy@preview.test` | `Testowy123!` |
+| Prowadzący | Anna Kowalska | `prowadzacy@preview.test` | `Prowadzacy123!` |
+| Prowadzący | Jan Nowak | `prowadzacy2@preview.test` | `Prowadzacy123!` |
+| Prowadzący | Marta Wiśniewska | `prowadzacy3@preview.test` | `Prowadzacy123!` |
 
-Rejestracja przez formularz tworzy konto kursanta. Nie ma formularza rejestracji administratora — rolę administratora (`role_id = 1`, `Administrator`) przypisuje się w bazie danych. Seeder tworzy podane wyżej konto demonstracyjne administratora.
+Rejestracja przez formularz tworzy konto kursanta. Nie ma formularza rejestracji administratora ani prowadzącego — rolę administratora (`role_id = 1`) i prowadzącego (`role_id = 3`) przypisuje się w bazie danych. Seeder tworzy podane wyżej konta demonstracyjne.
 
-Konta i hasła z seedu służą wyłącznie do lokalnego podglądu projektu.
+Seeder przypisuje przykładowe kursy do trzech kont prowadzących. Prowadzący widzi swoje kursy, może edytować ich treść oraz dodawać, edytować, usuwać i archiwizować lekcje i egzaminy. Nie może tworzyć ani usuwać kursów. Administrator może tworzyć i usuwać kursy oraz wybierać dla każdego kursu jednego prowadzącego. Na dashboardzie administrator może przełączać się między widokiem kursanta i prowadzącego.

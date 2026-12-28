@@ -29,12 +29,23 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
-            'role_id' => 'integer'
+            'role_id' => 'integer',
         ];
     }
 
-    public function isAdmin(): bool{
+    public function isAdmin(): bool
+    {
         return $this->role_id === 1;
+    }
+
+    public function isInstructor(): bool
+    {
+        return $this->role_id === 3;
+    }
+
+    public function isStudent(): bool
+    {
+        return $this->role_id === 2;
     }
 
     public function courses(): BelongsToMany
@@ -42,6 +53,11 @@ class User extends Authenticatable
         return $this->belongsToMany(Course::class, 'user_courses')
             ->withPivot(['completed', 'completed_at'])
             ->withTimestamps();
+    }
+
+    public function teachingCourses(): HasMany
+    {
+        return $this->hasMany(Course::class, 'instructor_id');
     }
 
     public function lessons(): BelongsToMany

@@ -2,6 +2,14 @@
 @forelse($courses as $course)
 
     @php
+        $isEnrolled = (bool) ($course->is_enrolled ?? false);
+        $isCompleted = (bool) ($course->is_completed ?? false);
+        $cardStatusClasses = $isCompleted
+            ? 'border-green-300 bg-green-50/50 hover:border-green-500 hover:shadow-lg'
+            : ($isEnrolled
+                ? 'border-indigo-300 bg-indigo-50/50 hover:border-indigo-500'
+                : 'border-gray-200 bg-white hover:border-indigo-400 hover:shadow-lg');
+
         $totalMinutes = (int) ($course->lessons_sum_estimated_time ?? 0);
 
         $hours = intdiv($totalMinutes, 60);
@@ -22,7 +30,7 @@
         }
     @endphp
 
-    <div class="course-card group flex flex-col rounded-2xl border border-gray-200 bg-white p-6 shadow-sm transition duration-200 hover:border-indigo-400 hover:shadow-lg">
+    <div class="course-card group flex flex-col rounded-2xl border p-6 shadow-sm transition duration-200 {{ $cardStatusClasses }}">
 
         {{-- Tytuł --}}
         <h2 class="mb-3 text-xl font-bold text-gray-900">
@@ -37,10 +45,24 @@
                     Zarchiwizowany
                 </span>
             @endif
-            <span class="inline-flex rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">
+            <span class="inline-flex rounded-full px-3 py-1 text-sm font-medium {{ $isCompleted ? 'bg-green-200 text-green-900' : 'bg-indigo-50 text-indigo-700' }}">
                 {{ $course->category->name }}
-            </span>            
+            </span>
+            @if ($isCompleted)
+                <span class="ml-1 inline-flex rounded-full bg-green-300 px-3 py-1 text-sm font-semibold text-green-950">
+                    Ukończony
+                </span>
+            @elseif ($isEnrolled)
+                <span class="ml-1 inline-flex rounded-full bg-indigo-100 px-3 py-1 text-sm font-medium text-indigo-800">
+                    Zapisano
+                </span>
+            @endif
         </div>
+
+        <p class="mb-4 text-sm text-gray-600">
+            <span class="font-medium text-gray-700">Prowadzący:</span>
+            {{ $course->instructor?->name ?? 'Brak przypisanego prowadzącego' }}
+        </p>
 
         {{-- Statystyki --}}
         <div class="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-gray-100 pt-4 text-sm text-gray-500">
@@ -91,7 +113,13 @@
         {{-- Przycisk --}}
         <div class="mt-auto">
             <x-ui.button :href="route('courses.show', $course)" variant="secondary" class="w-full">
-                Przejdź do kursu
+                @if ($isCompleted)
+                    Zobacz ukończony kurs
+                @elseif ($isEnrolled)
+                    Kontynuuj kurs
+                @else
+                    Przejdź do kursu
+                @endif
             </x-ui.button>
         </div>
 

@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Course;
+use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class CourseController extends Controller
@@ -18,10 +20,21 @@ class CourseController extends Controller
 
         if (auth()->user()->isAdmin()) {
             $query->withTrashed();
+        } elseif (auth()->user()->isInstructor()) {
+            $query->where('instructor_id', auth()->id());
+        }
+
+        if (auth()->user()->isStudent()) {
+            $query->withExists([
+                'users as is_enrolled' => fn ($users) => $users->where('users.id', auth()->id()),
+                'users as is_completed' => fn ($users) => $users
+                    ->where('users.id', auth()->id())
+                    ->where('user_courses.completed', true),
+            ]);
         }
 
         return $query
-            ->with('category')
+            ->with(['category', 'instructor'])
             ->withCount('lessons')
             ->withSum('lessons', 'estimated_time')
             ->when($request->filled('search'), function ($query) use ($request) {
@@ -44,8 +57,9 @@ class CourseController extends Controller
         try {
             $courses = $this->filteredCourses($request)->paginate(12);
             $categories = Category::orderBy('name')->get();
+            $instructors = User::query()->where('role_id', 3)->orderBy('name')->get();
 
-            return view('courses.index', compact('courses', 'categories'));
+            return view('courses.index', compact('courses', 'categories', 'instructors'));
         } catch (QueryException $e) {
             report($e);
 
@@ -95,6 +109,10 @@ class CourseController extends Controller
                 'title' => ['required', 'string', 'max:150'],
                 'description' => ['required', 'string'],
                 'category_id' => ['required', 'exists:categories,id'],
+                'instructor_id' => [
+                    'required',
+                    Rule::exists('users', 'id')->where('role_id', 3),
+                ],
                 'difficulty' => [
                     'required',
                     'in:beginner,easy,intermediate,advanced,expert',
@@ -135,24 +153,37 @@ class CourseController extends Controller
                 ->with('error', 'Kurs nie istnieje.');
         }
 
+        if (! auth()->user()->can('view', $course)) {
+            return redirect()
+                ->route('courses.index')
+                ->with('error', 'Nie masz uprawnień do wyświetlenia tego kursu.');
+        }
+
         try {
-            if (auth()->user()->isAdmin()) {
+            $canManageCourse = auth()->user()->can('manageContent', $course);
+            if ($canManageCourse) {
                 $course->load([
                     'category',
                     'lessons' => fn ($query) => $query->withTrashed(),
+                    'exams' => fn ($query) => $query->withTrashed(),
+                    'instructor',
                 ]);
             } else {
                 $course->load([
                     'category',
                     'lessons',
+                    'exams',
+                    'instructor',
                 ]);
             }
             $course->loadCount('lessons');
             $course->loadSum('lessons', 'estimated_time');
 
             $categories = Category::orderBy('name')->get();
+            $instructors = User::query()->where('role_id', 3)->orderBy('name')->get();
+            $isAdmin = auth()->user()->isAdmin();
 
-            return view('courses.show', compact('course', 'categories'));
+            return view('courses.show', compact('course', 'categories', 'instructors', 'canManageCourse', 'isAdmin'));
         } catch (QueryException $e) {
             report($e);
 
@@ -175,8 +206,8 @@ class CourseController extends Controller
      */
     public function update(Request $request, Course $course): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()->with('error', 'Nie masz uprawnień do edycji kursów.');
+        if (! auth()->user()->can('update', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do edycji tego kursu.');
         }
 
         $validated = $request->validate(
@@ -185,6 +216,10 @@ class CourseController extends Controller
                 'description' => ['required', 'string'],
                 'category_id' => ['required', 'exists:categories,id'],
                 'difficulty' => ['required', 'in:beginner,easy,intermediate,advanced,expert'],
+                'instructor_id' => [
+                    auth()->user()->isAdmin() ? 'required' : 'prohibited',
+                    Rule::exists('users', 'id')->where('role_id', 3),
+                ],
             ],
             [
                 'title.required' => 'Podaj tytuł kursu.',

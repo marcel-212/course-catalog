@@ -3,9 +3,15 @@
     <div class="py-8">
         <div class="max-w-screen-2xl mx-auto px-4 sm:px-6 lg:px-8">
 
-            <h1 class="text-2xl font-bold text-gray-800 mb-6">
-                Panel główny
-            </h1>
+            <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <h1 class="text-2xl font-bold text-gray-800">Panel główny</h1>
+                @if ($user->isAdmin())
+                    <nav class="flex gap-2 rounded-lg bg-gray-100 p-1" aria-label="Widok dashboardu">
+                        <span class="rounded-md bg-white px-3 py-2 text-sm font-semibold text-indigo-700 shadow-sm">Kursant</span>
+                        <a href="{{ route('dashboard', ['view' => 'instructor']) }}" class="rounded-md px-3 py-2 text-sm font-medium text-gray-600 hover:bg-white">Prowadzący</a>
+                    </nav>
+                @endif
+            </div>
 
             @include('dashboard.partials.statistics', [
                 'dashboardStats' => $dashboardStats,
@@ -23,6 +29,7 @@
                         </h2>
                     </div>
 
+                    <div class="max-h-96 overflow-y-auto overscroll-contain pr-2">
                     @forelse ($nextLessons as $item)
                         <div class="border-b border-gray-100 py-3 last:border-0">
                             <p class="text-xs text-gray-500">
@@ -46,6 +53,7 @@
                             Brak lekcji do kontynuowania.
                         </p>
                     @endforelse
+                    </div>
                 </section>
 
                 {{-- Egzaminy --}}
@@ -57,7 +65,8 @@
                         </h2>
                     </div>
 
-                    @forelse ($activeAttempts->take(3) as $attempt)
+                    <div class="max-h-96 overflow-y-auto overscroll-contain pr-2">
+                    @forelse ($activeAttempts->take(5) as $attempt)
                         @if ($attempt->exam && $attempt->exam->course)
                             <div class="border-b border-gray-100 py-3 last:border-0">
                                 <p class="text-xs text-gray-500">
@@ -80,7 +89,7 @@
                     @empty
                     @endforelse
 
-                    @foreach ($examsToStart->take(max(0, 3 - $activeAttempts->count())) as $item)
+                    @foreach ($examsToStart->take(max(0, 5 - $activeAttempts->count())) as $item)
                         <div class="border-b border-gray-100 py-3 last:border-0">
                             <p class="text-xs text-gray-500">
                                 {{ $item['course']->title }}
@@ -105,6 +114,7 @@
                             Brak egzaminów do wykonania.
                         </p>
                     @endif
+                    </div>
                 </section>
 
                 {{-- Ukończone kursy --}}
@@ -116,13 +126,18 @@
                         </h2>
                     </div>
 
+                    <div class="max-h-96 overflow-y-auto overscroll-contain pr-2">
                     @forelse ($completedCourses as $course)
                         <div class="border-b border-gray-100 py-3 last:border-0">
-                            <p class="mb-2 text-sm font-medium text-gray-800">
+                            <div class="mb-2 flex items-center justify-between gap-3 text-sm font-medium text-gray-800">
                                 <a href="{{ route('courses.show', $course) }}" class="cursor-pointer hover:text-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
                                     {{ $course->title }}
                                 </a>
-                            </p>
+                                <span class="shrink-0 font-semibold text-green-700">{{ $course->completion_percentage }}%</span>
+                            </div>
+                            <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Ukończenie kursu {{ $course->title }}" aria-valuenow="{{ $course->completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="h-full rounded-full bg-green-500" style="width: {{ $course->completion_percentage }}%"></div>
+                            </div>
 
                             <x-certificates.course :course="$course"/>
                         </div>
@@ -131,6 +146,7 @@
                             Nie masz jeszcze ukończonych kursów.
                         </p>
                     @endforelse
+                    </div>
                 </section>
 
                 {{-- Aktualne kursy --}}
@@ -142,11 +158,16 @@
                         </h2>
                     </div>
 
+                    <div class="max-h-96 overflow-y-auto overscroll-contain pr-2">
                     @forelse ($activeCourses as $course)
                         <div class="border-b border-gray-100 py-3 last:border-0">
-                            <p class="text-sm font-medium text-gray-800 mb-2">
+                            <div class="mb-2 flex items-center justify-between gap-3 text-sm font-medium text-gray-800">
                                 {{ $course->title }}
-                            </p>
+                                <span class="shrink-0 font-semibold text-indigo-700">{{ $course->completion_percentage }}%</span>
+                            </div>
+                            <div class="mb-3 h-1.5 overflow-hidden rounded-full bg-gray-100" role="progressbar" aria-label="Ukończenie kursu {{ $course->title }}" aria-valuenow="{{ $course->completion_percentage }}" aria-valuemin="0" aria-valuemax="100">
+                                <div class="h-full rounded-full bg-indigo-500" style="width: {{ $course->completion_percentage }}%"></div>
+                            </div>
 
                             <x-ui.button
                                 :href="route('courses.show', $course)"
@@ -161,6 +182,7 @@
                             Nie masz aktualnie rozpoczętych kursów.
                         </p>
                     @endforelse
+                    </div>
                 </section>
 
                 {{-- Kursy do rozpoczęcia --}}
@@ -172,7 +194,8 @@
                         </h2>
                     </div>
 
-                    @forelse ($availableCourses->take(3) as $course)
+                    <div class="max-h-96 overflow-y-auto overscroll-contain pr-2">
+                    @forelse ($availableCourses->take(5) as $course)
                         <div class="border-b border-gray-100 py-3 last:border-0">
                             <p class="text-sm font-medium text-gray-800 mb-1">
                                 {{ $course->title }}
@@ -195,6 +218,7 @@
                             Brak nowych kursów do rozpoczęcia.
                         </p>
                     @endforelse
+                    </div>
                 </section>
 
             </div>

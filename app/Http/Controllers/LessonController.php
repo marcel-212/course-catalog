@@ -36,9 +36,8 @@ class LessonController extends Controller
      */
     public function store(Request $request, Course $course)
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do dodawania lekcji.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania lekcjami tego kursu.');
         }
 
         $validated = $request->validateWithBag('lesson', [
@@ -104,7 +103,12 @@ class LessonController extends Controller
 
         $user = auth()->user();
 
-        if (! $user->isAdmin() && ! $user->courses()->where('courses.id', $course->id)->exists()) {
+        $isCourseInstructor = $user->isInstructor()
+            && (int) $course->instructor_id === (int) $user->id;
+        $isEnrolledStudent = $user->isStudent()
+            && $user->courses()->where('courses.id', $course->id)->exists();
+
+        if (! $user->isAdmin() && ! $isCourseInstructor && ! $isEnrolledStudent) {
             return redirect()
                 ->route('courses.show', $course)
                 ->with('error', 'Nie jesteś zapisany na ten kurs.');
@@ -174,9 +178,8 @@ class LessonController extends Controller
      */
     public function update(CourseCompletionService $completionService, Request $request, Course $course, Lesson $lesson)
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do edycji lekcji.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania lekcjami tego kursu.');
         }
 
         if ($lesson->course_id !== $course->id) {
@@ -256,9 +259,8 @@ class LessonController extends Controller
      */
     public function destroy(CourseCompletionService $completionService, Course $course, Lesson $lesson): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do archiwizowania lekcji.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania lekcjami tego kursu.');
         }
 
         if ($lesson->course_id !== $course->id) {
@@ -294,9 +296,8 @@ class LessonController extends Controller
 
     public function restore(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do przywracania lekcji.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania lekcjami tego kursu.');
         }
 
         if ($lesson->course_id !== $course->id) {
@@ -332,9 +333,8 @@ class LessonController extends Controller
 
     public function forceDelete(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
     {
-        if (! auth()->user()->isAdmin()) {
-            return redirect()->back()
-                ->with('error', 'Nie masz uprawnień do trwałego usuwania lekcji.');
+        if (! auth()->user()->can('manageContent', $course)) {
+            return back()->with('error', 'Nie masz uprawnień do zarządzania lekcjami tego kursu.');
         }
 
         if ($lesson->course_id !== $course->id) {

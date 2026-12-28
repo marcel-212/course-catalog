@@ -3,8 +3,9 @@
 
 @php
     $user = auth()->user();
+    $canManageCourse = $user->can('manageContent', $course);
 
-    $isEnrolled = $user->isAdmin()
+    $isEnrolled = $canManageCourse
         || $user->courses()->where('courses.id', $course->id)->exists();
 
     if ($isEnrolled) {
@@ -70,6 +71,7 @@
                     :exam="$exam"
                     :completedLessonIds="$completedLessonIds"
                     :passedExamIds="$passedExamIds"
+                    :canManageCourse="$canManageCourse"
                 />
             @endforeach
         </div>

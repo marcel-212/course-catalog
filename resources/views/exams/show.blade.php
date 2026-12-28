@@ -81,7 +81,11 @@
 
                         <div class="border-t border-gray-200 pt-6">
 
-                            @if (!$attempt)
+                            @if ($canManageCourse && ! $user->isAdmin())
+                                <div class="rounded-lg border border-indigo-100 bg-indigo-50 p-4 text-sm text-indigo-900">
+                                    Podgląd prowadzącego. Edycję egzaminu i jego pytań znajdziesz na stronie kursu.
+                                </div>
+                            @elseif (!$attempt)
                                 @include('exams.partials.start-screen')
                             @elseif ($isStarted)
                                 @include('exams.partials.active-attempt')

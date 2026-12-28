@@ -1,10 +1,10 @@
 <?php
 
 use App\Http\Controllers\CourseEnrollmentController;
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LessonController;
+use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function () {
+Route::middleware('auth')->scopeBindings()->group(function () {
     Route::get('/courses/{course}/lessons/{lesson}', [LessonController::class, 'show'])
         ->name('lessons.show');
 

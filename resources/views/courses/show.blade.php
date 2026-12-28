@@ -7,7 +7,7 @@
 
         <div class="flex flex-col lg:flex-row gap-6">
             {{-- Informacje o kursie --}}
-            <div class="w-full {{ auth()->user()->isAdmin() ? 'lg:w-2/3' : 'w-full' }} bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
+            <div class="w-full {{ $canManageCourse ? 'lg:w-2/3' : 'w-full' }} bg-white rounded-xl shadow-sm border border-gray-200 p-6 md:p-8">
 
                 <div class="flex justify-between align-items-center gap-1.5">
                         
@@ -39,6 +39,11 @@
 
                 <p class="text-gray-600 leading-relaxed whitespace-pre-line">
                     {{ $course->description }}
+                </p>
+
+                <p class="mt-4 flex items-center gap-2 text-sm text-gray-600">
+                    <x-heroicon-o-user class="h-5 w-5 text-indigo-600" />
+                    <span><span class="font-medium text-gray-800">Prowadzący:</span> {{ $course->instructor?->name ?? 'Brak przypisanego prowadzącego' }}</span>
                 </p>
 
                 {{-- Statystyki --}}
@@ -91,7 +96,7 @@
             </div>
 
             {{-- Zarządzanie kursem --}}
-            @if(auth()->user()->isAdmin())
+            @if($canManageCourse)
             <aside class="w-full lg:w-1/3">
                 <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
                     <h2 class="text-lg font-semibold text-gray-900 mb-4">
@@ -105,6 +110,7 @@
                             @include('forms.courses.course-form', [
                                 'course' => $course,
                                 'categories' => $categories,
+                                'instructors' => $instructors,
                                 'buttonSize' => 'sm',
                             ])
 
@@ -116,16 +122,18 @@
                         @endif
 
                         {{-- Archiwizacja --}}
-                        @if (!$course->trashed())
+                        @if ($isAdmin && !$course->trashed())
                             {{-- Archiwizacja --}}
                             @include('forms.courses.course-delete', ['course' => $course])
-                        @else
+                        @elseif ($isAdmin)
                             {{-- Przywracanie --}}
                             @include('forms.courses.course-restore', ['course' => $course])
                         @endif
 
                         {{-- Trwałe usunięcie --}}
-                        @include('forms.courses.course-force-delete', ['course' => $course])
+                        @if ($isAdmin)
+                            @include('forms.courses.course-force-delete', ['course' => $course])
+                        @endif
                     </div>
                 </div>
             </aside>

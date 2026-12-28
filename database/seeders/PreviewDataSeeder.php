@@ -32,6 +32,12 @@ class PreviewDataSeeder extends Seeder
                 'created_at' => $now,
                 'updated_at' => $now,
             ],
+            [
+                'id' => 3,
+                'name' => 'Prowadzący',
+                'created_at' => $now,
+                'updated_at' => $now,
+            ],
         ]);
 
         $roles = DB::table('roles')->pluck('id', 'name');
@@ -53,6 +59,19 @@ class PreviewDataSeeder extends Seeder
                 'role_id' => $roles['Kursant'],
             ],
         );
+
+        $instructors = collect([
+            ['email' => 'prowadzacy@preview.test', 'name' => 'Anna Kowalska', 'password' => 'Prowadzacy123!'],
+            ['email' => 'prowadzacy2@preview.test', 'name' => 'Jan Nowak', 'password' => 'Prowadzacy123!'],
+            ['email' => 'prowadzacy3@preview.test', 'name' => 'Marta Wiśniewska', 'password' => 'Prowadzacy123!'],
+        ])->map(fn (array $instructorData) => User::updateOrCreate(
+            ['email' => $instructorData['email']],
+            [
+                'name' => $instructorData['name'],
+                'password' => $instructorData['password'],
+                'role_id' => 3,
+            ],
+        ));
 
         $courseData = [
             [
@@ -348,7 +367,7 @@ class PreviewDataSeeder extends Seeder
             ],
         ];
 
-        foreach ($courseData as $data) {
+        foreach ($courseData as $courseIndex => $data) {
             $category = Category::firstOrCreate(
                 ['name' => $data['category']],
                 ['description' => 'Kategoria kursow: '.$data['category'].'.'],
@@ -359,6 +378,7 @@ class PreviewDataSeeder extends Seeder
                 [
                     'description' => $data['description'],
                     'category_id' => $category->id,
+                    'instructor_id' => $instructors[$courseIndex % $instructors->count()]->id,
                     'difficulty' => $data['difficulty'] ?? 'beginner',
                 ],
             );

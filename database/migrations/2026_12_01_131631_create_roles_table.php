@@ -31,6 +31,12 @@ return new class extends Migration
                 'created_at' => now(),
                 'updated_at' => now(),
             ],
+            [
+                'id' => 3,
+                'name' => 'Prowadzący',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ],
         ]);
 
         Schema::table('users', function (Blueprint $table) {

@@ -128,6 +128,29 @@
                         @enderror
                     </div>
 
+                    @if (auth()->user()->isAdmin())
+                        <div>
+                            <label for="course-instructor" class="mb-2 block text-sm font-medium text-gray-700">
+                                Prowadzący kurs
+                            </label>
+
+                            <x-ui.select
+                                id="course-instructor"
+                                name="instructor_id"
+                                :options="$instructors"
+                                value-key="id"
+                                label-key="name"
+                                :selected="old('instructor_id', $course?->instructor_id)"
+                                placeholder="Wybierz prowadzącego"
+                                :invalid="$errors->has('instructor_id')"
+                            />
+
+                            @error('instructor_id')
+                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                            @enderror
+                        </div>
+                    @endif
+
                 </div>
 
                 <div class="mt-8 flex justify-end gap-3">

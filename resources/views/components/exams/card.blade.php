@@ -4,6 +4,7 @@
     'exam',
     'completedLessonIds',
     'passedExamIds',
+    'canManageCourse' => false,
 ])
 
 @php
@@ -30,7 +31,7 @@
 
     $requirementsMet = $requiredLessonsCompleted && $requiredExamsCompleted;
 
-    $isAvailable = $user->isAdmin() || $requirementsMet;
+    $isAvailable = $user->isAdmin() || ($requirementsMet && ! $user->isInstructor());
 
     $isLocked = !$isCompleted && !$isAvailable;
 @endphp
@@ -75,17 +76,19 @@
         />
         
         {{-- Przycisk użytkownika --}}
-        <x-exams.exam-button
-            :course="$course"
-            :exam="$exam"
-            :is-completed="$isCompleted"
-            :is-locked="$isLocked"
-        />
+        @unless ($canManageCourse && ! $user->isAdmin())
+            <x-exams.exam-button
+                :course="$course"
+                :exam="$exam"
+                :is-completed="$isCompleted"
+                :is-locked="$isLocked"
+            />
+        @endunless
     </div>
 
     {{-- Akcje administratorów --}}
     <div class="flex flex-col gap-2">
-        @if ($user->isAdmin())
+        @if ($canManageCourse)
             @include('forms.exams.exam-form', [
                 'course' => $course,
                 'exam' => $exam,

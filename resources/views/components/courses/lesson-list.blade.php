@@ -1,8 +1,9 @@
 
 @php
     $user = auth()->user();
+    $canManageCourse = $user->can('manageContent', $course);
 
-    $isEnrolled = $user->isAdmin()
+    $isEnrolled = $canManageCourse
         || $user->courses()->where('courses.id', $course->id)->exists();
 
     $completedLessonIds = $isEnrolled
@@ -60,7 +61,7 @@
                             $completedLessonIds
                         );
 
-                        $isArchived = $user->isAdmin() && $lesson->trashed();
+                        $isArchived = $canManageCourse && $lesson->trashed();
                     @endphp
 
                     <div class="py-5 flex flex-col lg:flex-row lg:items-start gap-4">
@@ -113,11 +114,11 @@
                             :lesson="$lesson"
                             :is-completed="$isCompleted"
                             :is-locked="false"
-                            :is-admin="$user->isAdmin()"
+                            :is-admin="$canManageCourse"
                         />
 
                         {{-- Akcje administratora --}}
-                        @if ($user->isAdmin())
+                        @if ($canManageCourse)
                             <div class="flex flex-row gap-2 lg:flex-col lg:w-32 flex-shrink-0">
 
                                 @include('forms.lessons.lesson-form', [

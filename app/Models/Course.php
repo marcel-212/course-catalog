@@ -11,30 +11,39 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Course extends Model
 {
     use SoftDeletes;
+
     protected $fillable = [
         'title',
         'description',
         'category_id',
-        'difficulty'
+        'instructor_id',
+        'difficulty',
     ];
 
-    public static function difficultyOptions():array{
+    public static function difficultyOptions(): array
+    {
         return [
             'beginner' => 'Początkujący',
             'easy' => 'Łatwy',
             'intermediate' => 'Średnio zaawansowany',
             'advanced' => 'Zaawansowany',
-            'expert' => 'Ekspercki'
+            'expert' => 'Ekspercki',
         ];
     }
 
-    public function getDifficultyLabel():string{
+    public function getDifficultyLabel(): string
+    {
         return self::difficultyOptions()[$this->difficulty] ?? 'Nieznany';
     }
 
     public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function instructor(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'instructor_id');
     }
 
     public function lessons(): HasMany

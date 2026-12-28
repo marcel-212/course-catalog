@@ -15,17 +15,21 @@ return new class extends Migration
             $table->id();
             $table->string('title', 150);
             $table->text('description');
-            
+
             $table->foreignId('category_id')
                 ->constrained('categories')
                 ->restrictOnDelete();
-            
-                $table->enum('difficulty', [
+
+            $table->foreignId('instructor_id')
+                ->constrained('users')
+                ->restrictOnDelete();
+
+            $table->enum('difficulty', [
                 'beginner',
                 'easy',
                 'intermediate',
                 'advanced',
-                'expert'
+                'expert',
             ]);
 
             $table->timestamps();
