@@ -36,11 +36,11 @@ class LessonController extends Controller
      */
     public function store(Request $request, Course $course)
     {
-        if(!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do dodawania lekcji.');
         }
-        
+
         $validated = $request->validateWithBag('lesson', [
             'title' => ['required', 'string', 'max:150'],
             'content' => ['required', 'string'],
@@ -48,7 +48,7 @@ class LessonController extends Controller
             'position' => ['required', 'integer', 'min:1',
                 Rule::unique('lessons', 'position')
                     ->where('course_id', $course->id)
-                    ->withoutTrashed()
+                    ->withoutTrashed(),
             ],
             'required_for_certificate' => ['nullable', 'boolean'],
         ], [
@@ -70,11 +70,11 @@ class LessonController extends Controller
 
         $validated['content'] = Purifier::clean($validated['content']);
 
-        try{
+        try {
             DB::transaction(function () use ($course, $validated, $requiredForCertificate) {
                 $lesson = $course->lessons()->create($validated);
 
-                if($requiredForCertificate) {
+                if ($requiredForCertificate) {
                     $course->requiredLessons()->syncWithoutDetaching($lesson->id);
                 }
             });
@@ -104,7 +104,7 @@ class LessonController extends Controller
 
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->courses()->where('courses.id', $course->id)->exists()) {
+        if (! $user->isAdmin() && ! $user->courses()->where('courses.id', $course->id)->exists()) {
             return redirect()
                 ->route('courses.show', $course)
                 ->with('error', 'Nie jesteś zapisany na ten kurs.');
@@ -123,10 +123,33 @@ class LessonController extends Controller
                 ->map(fn ($id) => (int) $id)
                 ->toArray();
 
+            $currentIndex = $course->lessons->search(
+                fn ($item) => $item->id === $lesson->id
+            );
+            $previousLesson = $currentIndex > 0
+                ? $course->lessons[$currentIndex - 1]
+                : null;
+            $totalLessons = $course->lessons->count();
+            $nextLesson = $currentIndex < $totalLessons - 1
+                ? $course->lessons[$currentIndex + 1]
+                : null;
+            $isCompleted = in_array($lesson->id, $completedLessons);
+            $completedCount = count($completedLessons);
+            $progress = $totalLessons > 0
+                ? round(($completedCount / $totalLessons) * 100)
+                : 0;
+
             return view('lessons.show', compact(
                 'course',
                 'lesson',
-                'completedLessons'
+                'completedLessons',
+                'currentIndex',
+                'previousLesson',
+                'nextLesson',
+                'isCompleted',
+                'completedCount',
+                'totalLessons',
+                'progress'
             ));
 
         } catch (QueryException $e) {
@@ -137,6 +160,7 @@ class LessonController extends Controller
                 ->with('error', 'Wystąpił błąd bazy danych podczas otwierania lekcji.');
         }
     }
+
     /**
      * Show the form for editing the specified resource.
      */
@@ -150,7 +174,7 @@ class LessonController extends Controller
      */
     public function update(CourseCompletionService $completionService, Request $request, Course $course, Lesson $lesson)
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do edycji lekcji.');
         }
@@ -164,7 +188,7 @@ class LessonController extends Controller
                 ->with('warning', 'Nie można edytować zarchiwizowanej lekcji.');
         }
 
-        $validated = $request->validateWithBag('editLesson' . $lesson->id, [
+        $validated = $request->validateWithBag('editLesson'.$lesson->id, [
             'title' => ['required', 'string', 'max:150'],
             'content' => ['required', 'string'],
             'estimated_time' => ['required', 'integer', 'min:0'],
@@ -232,7 +256,7 @@ class LessonController extends Controller
      */
     public function destroy(CourseCompletionService $completionService, Course $course, Lesson $lesson): RedirectResponse
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do archiwizowania lekcji.');
         }
@@ -268,10 +292,9 @@ class LessonController extends Controller
             ->with('success', 'Lekcja została zarchiwizowana.');
     }
 
-
     public function restore(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do przywracania lekcji.');
         }
@@ -280,7 +303,7 @@ class LessonController extends Controller
             abort(404);
         }
 
-        if (!$lesson->trashed()) {
+        if (! $lesson->trashed()) {
             return redirect()->back()
                 ->with('warning', 'Ta lekcja nie jest zarchiwizowana.');
         }
@@ -309,7 +332,7 @@ class LessonController extends Controller
 
     public function forceDelete(Course $course, Lesson $lesson, CourseCompletionService $completionService): RedirectResponse
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do trwałego usuwania lekcji.');
         }

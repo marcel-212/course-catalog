@@ -38,9 +38,9 @@
     </div>
 
     {{-- Oznaczanie ukończenia --}}
-    <x-lessons.complete-lesson
-        :course="$course"
-        :lesson="$lesson"
-        :is-completed="$isCompleted"
-    />
+    @include('forms.lessons.lesson-completion', [
+        'course' => $course,
+        'lesson' => $lesson,
+        'isCompleted' => $isCompleted,
+    ])
 </div>

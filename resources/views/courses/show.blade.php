@@ -82,11 +82,10 @@
 
                 {{-- Powrót --}}
                 <div class="mt-8 flex justify-between items-center">
-                    <a href="{{ route('courses.index') }}"
-                       class="inline-flex items-center px-5 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition">
+                    <x-ui.button :href="route('courses.index')" variant="secondary" size="md" icon="heroicon-o-arrow-left">
                         Wróć do kursów
-                    </a>
-                    <x-courses.enroll :course="$course"/>
+                    </x-ui.button>
+                    @include('forms.courses.enrollment', ['course' => $course])
                 </div>
 
             </div>
@@ -103,29 +102,30 @@
     
                         {{-- Edycja --}}
                         @if (!$course->trashed())
-                            <x-courses.create-course
-                                :categories="$categories"
-                                :course="$course"
-                            />
+                            @include('forms.courses.course-form', [
+                                'course' => $course,
+                                'categories' => $categories,
+                                'buttonSize' => 'sm',
+                            ])
 
                             {{-- Dodaj lekcje --}}
-                            <x-lessons.create-lesson :course="$course" />
+                            @include('forms.lessons.lesson-form', ['course' => $course])
 
                             {{-- Dodaj egzamin --}}
-                            <x-exams.create-exam :course="$course" />
+                            @include('forms.exams.exam-form', ['course' => $course])
                         @endif
 
                         {{-- Archiwizacja --}}
                         @if (!$course->trashed())
                             {{-- Archiwizacja --}}
-                            <x-courses.delete-course :course="$course" />
+                            @include('forms.courses.course-delete', ['course' => $course])
                         @else
                             {{-- Przywracanie --}}
-                            <x-courses.restore-course :course="$course" />
+                            @include('forms.courses.course-restore', ['course' => $course])
                         @endif
 
                         {{-- Trwałe usunięcie --}}
-                        <x-courses.force-delete-course :course="$course" />
+                        @include('forms.courses.course-force-delete', ['course' => $course])
                     </div>
                 </div>
             </aside>
@@ -133,7 +133,7 @@
         </div>
 
         {{-- Sekcja egzaminów --}}
-        <x-courses.list-exams
+        <x-courses.exam-list
             :course="$course"
             :exams="$course->exams"
         />

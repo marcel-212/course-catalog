@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Course;
-use App\Models\Exam;
-use App\Models\ExamAttempt;
 use App\Services\CourseCompletionService;
 use Illuminate\View\View;
 
@@ -43,7 +41,7 @@ class DashboardController extends Controller
             }
         }
 
-        // Egzaminy: aktywne próby oraz egzaminy dostępne do rozpoczęcia
+        // aktywne próby oraz egzaminy dostępne do rozpoczęcia
         $activeAttempts = $user->examAttempts()
             ->with('exam.course')
             ->whereNull('completed_at')
@@ -109,13 +107,11 @@ class DashboardController extends Controller
                 $exam->loadMissing(['requiredLessons', 'requiredExams']);
 
                 $lessonsMet = $exam->requiredLessons
-                    ->every(fn ($lesson) =>
-                        in_array((int) $lesson->id, $completedLessonIds)
+                    ->every(fn ($lesson) => in_array((int) $lesson->id, $completedLessonIds)
                     );
 
                 $examsMet = $exam->requiredExams
-                    ->every(fn ($requiredExam) =>
-                        in_array((int) $requiredExam->id, $passedExamIds)
+                    ->every(fn ($requiredExam) => in_array((int) $requiredExam->id, $passedExamIds)
                     );
 
                 if ($lessonsMet && $examsMet && $exam->questions()->exists()) {
@@ -129,13 +125,59 @@ class DashboardController extends Controller
 
         // Ukończone kursy
         $completedCourses = $enrolledCourses
-            ->filter(fn ($course) =>
-                $completionService->isCompleted($user, $course)
+            ->filter(fn ($course) => $completionService->isCompleted($user, $course)
             );
+
+        $enrolledLessonIds = $enrolledCourses
+            ->flatMap(fn ($course) => $course->lessons->pluck('id'))
+            ->unique();
+        $completedLessonCount = $user->lessons()
+            ->whereIn('lessons.id', $enrolledLessonIds)
+            ->wherePivot('completed', true)
+            ->count();
+
+        $enrolledExamIds = $enrolledCourses
+            ->flatMap(fn ($course) => $course->exams->pluck('id'))
+            ->unique();
+        $latestPassedAttempts = $user->examAttempts()
+            ->whereIn('exam_id', $enrolledExamIds)
+            ->where('passed', true)
+            ->whereNotNull('completed_at')
+            ->orderByDesc('completed_at')
+            ->get(['exam_id', 'percentage'])
+            ->unique('exam_id');
+
+        $dashboardStats = [
+            'completed_courses' => $completedCourses->count(),
+            'total_courses' => $enrolledCourses->count(),
+            'completed_lessons' => $completedLessonCount,
+            'total_lessons' => $enrolledLessonIds->count(),
+            'passed_exams' => $latestPassedAttempts->count(),
+            'total_exams' => $enrolledExamIds->count(),
+            'average_exam_percentage' => $latestPassedAttempts->isNotEmpty()
+                ? round($latestPassedAttempts->avg('percentage'))
+                : null,
+        ];
+
+        $dashboardStats['course_completion_percentage'] = $dashboardStats['total_courses'] > 0
+            ? (int) round(($dashboardStats['completed_courses'] / $dashboardStats['total_courses']) * 100)
+            : 0;
+        $dashboardStats['lesson_completion_percentage'] = $dashboardStats['total_lessons'] > 0
+            ? (int) round(($dashboardStats['completed_lessons'] / $dashboardStats['total_lessons']) * 100)
+            : 0;
+        $dashboardStats['exam_completion_percentage'] = $dashboardStats['total_exams'] > 0
+            ? (int) round(($dashboardStats['passed_exams'] / $dashboardStats['total_exams']) * 100)
+            : 0;
+
+        $courseLevelStats = collect(Course::difficultyOptions())
+            ->map(fn (string $label, string $difficulty) => [
+                'label' => $label,
+                'count' => $enrolledCourses->where('difficulty', $difficulty)->count(),
+            ]);
 
         // Aktualne kursy (nieukończone)
         $activeCourses = $enrolledCourses
-           ->reject(fn ($course) => $completionService->isCompleted($user, $course));
+            ->reject(fn ($course) => $completionService->isCompleted($user, $course));
 
         // Kursy, na które użytkownik nie jest jeszcze zapisany
         $availableCourses = Course::query()
@@ -144,14 +186,16 @@ class DashboardController extends Controller
             ->take(4)
             ->get();
 
-        return view('dashboard.dashboard', compact(
+        return view('dashboard.index', compact(
             'user',
             'nextLessons',
             'activeAttempts',
             'examsToStart',
             'completedCourses',
             'availableCourses',
-            'activeCourses'
+            'activeCourses',
+            'dashboardStats',
+            'courseLevelStats'
         ));
     }
 }

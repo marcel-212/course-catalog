@@ -18,23 +18,6 @@
     @endif
 
     <div class="mt-6 flex flex-col gap-4">
-        <form method="POST" action="{{ route('verification.send') }}">
-            @csrf
-
-            <x-primary-button class="w-full justify-center">
-                Wyślij ponownie link potwierdzający
-            </x-primary-button>
-        </form>
-
-        <form method="POST" action="{{ route('logout') }}" class="text-center">
-            @csrf
-
-            <button
-                type="submit"
-                class="text-sm text-gray-500 hover:text-gray-800 transition-colors"
-            >
-                Wyloguj się
-            </button>
-        </form>
+        @include('forms.auth.verification-actions')
     </div>
 </x-guest-layout>

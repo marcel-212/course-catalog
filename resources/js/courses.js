@@ -5,6 +5,7 @@ function initializeCourseLazyLoading() {
     if (!trigger || !container) return;
 
     const loadingText = document.getElementById('loading-text');
+    const loadingSkeleton = document.getElementById('course-loading-skeleton');
     const noMore = document.getElementById('no-more-courses');
     const url = trigger.dataset.url;
 
@@ -41,6 +42,7 @@ function initializeCourseLazyLoading() {
         failed = false;
         trigger.classList.remove('cursor-pointer');
         setText('Ładowanie kursów...');
+        loadingSkeleton?.classList.remove('hidden');
 
         try {
             const requestUrl = new URL(url, window.location.href);
@@ -82,6 +84,7 @@ function initializeCourseLazyLoading() {
             setText('Błąd ładowania. Kliknij, aby spróbować ponownie.');
         } finally {
             loading = false;
+            loadingSkeleton?.classList.add('hidden');
         }
 
         if (hasMore && !failed) {

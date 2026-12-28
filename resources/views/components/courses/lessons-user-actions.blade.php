@@ -11,34 +11,52 @@
 
     @if ($isAdmin)
 
-        <a href="{{ route('lessons.show', [$course, $lesson]) }}"
-           class="flex items-center justify-center gap-1.5 w-full px-2.5 py-1.5 rounded-lg border border-indigo-600 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200 text-sm font-semibold transition-colors duration-200">
-            <x-heroicon-o-play-circle class="w-4 h-4" />
+        <x-ui.button
+            :href="route('lessons.show', [$course, $lesson])"
+            variant="primary"
+            size="sm"
+            icon="heroicon-o-play-circle"
+            class="w-full"
+        >
             Przejdź do lekcji
-        </a>
+        </x-ui.button>
 
     @elseif ($isLocked)
 
-        <span class="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg border border-gray-300 bg-gray-50 text-gray-500 text-sm font-semibold cursor-not-allowed">
-            <x-heroicon-o-lock-closed class="w-4 h-4" />
+        <x-ui.button
+            type="button"
+            variant="secondary"
+            size="sm"
+            icon="heroicon-o-lock-closed"
+            class="w-full"
+            disabled
+        >
             Ukończ poprzednią
-        </span>
+        </x-ui.button>
 
     @elseif ($isCompleted)
 
-        <a href="{{ route('lessons.show', [$course, $lesson]) }}"
-           class="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg border border-green-600 bg-green-50 text-green-700 hover:bg-green-100 active:bg-green-200 text-sm font-semibold transition-colors duration-200">
-            <x-heroicon-s-check-circle class="w-4 h-4" />
+        <x-ui.button
+            :href="route('lessons.show', [$course, $lesson])"
+            variant="success"
+            size="sm"
+            icon="heroicon-s-check-circle"
+            class="w-full"
+        >
             Ukończone
-        </a>
+        </x-ui.button>
 
     @else
 
-        <a href="{{ route('lessons.show', [$course, $lesson]) }}"
-           class="flex items-center justify-center gap-1.5 w-full px-2 py-1.5 rounded-lg border border-indigo-600 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200 text-sm font-semibold transition-colors duration-200">
-            <x-heroicon-o-play-circle class="w-4 h-4" />
+        <x-ui.button
+            :href="route('lessons.show', [$course, $lesson])"
+            variant="primary"
+            size="sm"
+            icon="heroicon-o-play-circle"
+            class="w-full"
+        >
             Przejdź do lekcji
-        </a>
+        </x-ui.button>
 
     @endif
 

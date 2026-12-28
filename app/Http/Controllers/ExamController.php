@@ -19,7 +19,6 @@ use Illuminate\View\View;
 
 class ExamController extends Controller
 {
-    
     public function show(Course $course, Exam $exam): View|RedirectResponse
     {
         if ((int) $exam->course_id !== (int) $course->id) {
@@ -30,7 +29,7 @@ class ExamController extends Controller
 
         $user = auth()->user();
 
-        if (!$user->isAdmin() && !$user->courses()
+        if (! $user->isAdmin() && ! $user->courses()
             ->where('courses.id', $course->id)->exists()) {
             return redirect()
                 ->route('courses.show', $course)
@@ -83,7 +82,7 @@ class ExamController extends Controller
             }
 
             // Jeśli nie ma aktywnej próby, pobierz ostatnią zakończoną.
-            if (!$attempt) {
+            if (! $attempt) {
                 $attempt = $user->examAttempts()
                     ->with('answers')
                     ->where('exam_id', $exam->id)
@@ -93,20 +92,20 @@ class ExamController extends Controller
             }
 
             // Wymagania sprawdzamy tylko przed pierwszym rozpoczęciem.
-            if (!$attempt && !$user->isAdmin()) {
+            if (! $attempt && ! $user->isAdmin()) {
                 $exam->load([
                     'requiredLessons',
                     'requiredExams',
                 ]);
 
                 $missingLessons = $exam->requiredLessons
-                    ->filter(fn ($lesson) => !in_array(
+                    ->filter(fn ($lesson) => ! in_array(
                         (int) $lesson->id,
                         $completedLessons
                     ));
 
                 $missingExams = $exam->requiredExams
-                    ->filter(fn ($requiredExam) => !in_array(
+                    ->filter(fn ($requiredExam) => ! in_array(
                         (int) $requiredExam->id,
                         $passedExamIds
                     ));
@@ -116,18 +115,18 @@ class ExamController extends Controller
 
                     if ($missingLessons->isNotEmpty()) {
                         $requirements[] = 'ukończyć wymagane lekcje: '
-                            . $missingLessons->pluck('title')->implode(', ');
+                            .$missingLessons->pluck('title')->implode(', ');
                     }
 
                     if ($missingExams->isNotEmpty()) {
                         $requirements[] = 'zdać wymagane egzaminy: '
-                            . $missingExams->pluck('title')->implode(', ');
+                            .$missingExams->pluck('title')->implode(', ');
                     }
 
                     return redirect()
                         ->route('courses.show', $course)
                         ->with('error', 'Aby rozpocząć egzamin, musisz najpierw '
-                            . implode(' oraz ', $requirements) . '.');
+                            .implode(' oraz ', $requirements).'.');
                 }
             }
 
@@ -136,6 +135,52 @@ class ExamController extends Controller
                 'exams.requiredLessons',
                 'exams.requiredExams',
             ]);
+
+            $isAdmin = $user->isAdmin();
+            $isCompleted = $attempt && $attempt->completed_at !== null;
+            $isStarted = $attempt && $attempt->completed_at === null;
+            $totalExams = $course->exams->count();
+            $passedCount = count($passedExamIds);
+            $progress = $totalExams > 0
+                ? round(($passedCount / $totalExams) * 100)
+                : 0;
+            $currentAttemptNumber = $attempt
+                ? $user->examAttempts()
+                    ->where('exam_id', $exam->id)
+                    ->where(function ($query) use ($attempt) {
+                        $query->where('created_at', '<', $attempt->created_at)
+                            ->orWhere(function ($query) use ($attempt) {
+                                $query->where('created_at', $attempt->created_at)
+                                    ->where('id', '<=', $attempt->id);
+                            });
+                    })
+                    ->count()
+                : null;
+
+            $activeExamIds = $user->examAttempts()
+                ->whereIn('exam_id', $course->exams->pluck('id'))
+                ->whereNull('completed_at')
+                ->pluck('exam_id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $examNavigationStatuses = $course->exams->mapWithKeys(
+                function ($courseExam) use ($passedExamIds, $activeExamIds, $completedLessons, $isAdmin) {
+                    $isPassed = in_array((int) $courseExam->id, $passedExamIds);
+                    $hasRequiredLessons = $courseExam->requiredLessons->every(
+                        fn ($lesson) => in_array((int) $lesson->id, $completedLessons)
+                    );
+                    $hasRequiredExams = $courseExam->requiredExams->every(
+                        fn ($requiredExam) => in_array((int) $requiredExam->id, $passedExamIds)
+                    );
+
+                    return [$courseExam->id => [
+                        'isPassed' => $isPassed,
+                        'hasAttempt' => in_array((int) $courseExam->id, $activeExamIds),
+                        'isAvailable' => $isAdmin || ($hasRequiredLessons && $hasRequiredExams),
+                    ]];
+                }
+            )->all();
 
             // Pytania i odpowiedzi bez pola is_correct.
             // Użytkownik nie może poznać poprawnych odpowiedzi przed zakończeniem.
@@ -158,7 +203,15 @@ class ExamController extends Controller
                 'exam',
                 'attempt',
                 'completedLessons',
-                'passedExamIds'
+                'passedExamIds',
+                'isAdmin',
+                'isCompleted',
+                'isStarted',
+                'totalExams',
+                'passedCount',
+                'progress',
+                'currentAttemptNumber',
+                'examNavigationStatuses'
             ));
 
         } catch (QueryException $e) {
@@ -169,7 +222,6 @@ class ExamController extends Controller
                 ->with('error', 'Wystąpił błąd bazy danych podczas otwierania egzaminu.');
         }
     }
-
 
     public function submit(
         Request $request,
@@ -219,7 +271,7 @@ class ExamController extends Controller
             ->route('exams.show', [$course, $exam])
             ->with('success', 'Egzamin został zakończony i oceniony.');
     }
-    
+
     public function start(Course $course, Exam $exam): RedirectResponse
     {
         $user = auth()->user();
@@ -228,7 +280,7 @@ class ExamController extends Controller
             return back()->with('error', 'Egzamin nie należy do tego kursu.');
         }
 
-        if (!$user->isAdmin() && !$user->courses()
+        if (! $user->isAdmin() && ! $user->courses()
             ->where('courses.id', $course->id)->exists()) {
             return back()->with('error', 'Nie jesteś zapisany na ten kurs.');
         }
@@ -270,7 +322,7 @@ class ExamController extends Controller
                     ->with(
                         'warning',
                         'Wykorzystano limit podejść. Kolejna próba będzie możliwa od: '
-                        . $lastCooldownAttempt->cooldown_until->format('d.m.Y H:i')
+                        .$lastCooldownAttempt->cooldown_until->format('d.m.Y H:i')
                     );
             }
 
@@ -297,7 +349,7 @@ class ExamController extends Controller
             }
 
             // sprawdzenie wymagań
-            if (!$user->isAdmin()) {
+            if (! $user->isAdmin()) {
                 $exam->load(['requiredLessons', 'requiredExams']);
 
                 $completedLessonIds = $user->lessons()
@@ -315,13 +367,13 @@ class ExamController extends Controller
                     ->toArray();
 
                 $missingLessons = $exam->requiredLessons
-                    ->filter(fn ($lesson) => !in_array(
+                    ->filter(fn ($lesson) => ! in_array(
                         (int) $lesson->id,
                         $completedLessonIds
                     ));
 
                 $missingExams = $exam->requiredExams
-                    ->filter(fn ($requiredExam) => !in_array(
+                    ->filter(fn ($requiredExam) => ! in_array(
                         (int) $requiredExam->id,
                         $passedExamIds
                     ));
@@ -333,7 +385,7 @@ class ExamController extends Controller
                 }
             }
 
-            if (!$exam->questions()->exists()) {
+            if (! $exam->questions()->exists()) {
                 return back()->with('error', 'Ten egzamin nie zawiera jeszcze żadnych pytań.');
             }
 
@@ -341,7 +393,7 @@ class ExamController extends Controller
                 'exam_id' => $exam->id,
                 'user_id' => $user->id,
                 'started_at' => now(),
-                'duration_minutes' => $exam->duration_minutes
+                'duration_minutes' => $exam->duration_minutes,
             ]);
 
         } catch (QueryException $e) {
@@ -355,10 +407,9 @@ class ExamController extends Controller
             ->with('success', 'Egzamin został rozpoczęty.');
     }
 
-
     public function store(Request $request, Course $course): RedirectResponse
     {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return back()->with('error', 'Nie masz uprawnień do dodawania egzaminów.');
         }
 
@@ -435,8 +486,8 @@ class ExamController extends Controller
                 $correctAnswer = $question['correct_answer'] ?? null;
 
                 if (
-                    !is_numeric($correctAnswer) ||
-                    !array_key_exists((int) $correctAnswer, $answers)
+                    ! is_numeric($correctAnswer) ||
+                    ! array_key_exists((int) $correctAnswer, $answers)
                 ) {
                     $validator->errors()->add(
                         "questions.$index.correct_answer",
@@ -495,10 +546,10 @@ class ExamController extends Controller
         } catch (QueryException $e) {
             // report($e);
             dd([
-                    'message' => $e->getMessage(),
-                    'sql' => $e->getSql(),
-                    'bindings' => $e->getBindings(),
-                ]);
+                'message' => $e->getMessage(),
+                'sql' => $e->getSql(),
+                'bindings' => $e->getBindings(),
+            ]);
             // return back()
             //     ->withInput()
             //     ->with('error', 'Wystąpił błąd bazy danych. Nie udało się dodać egzaminu.');
@@ -565,7 +616,7 @@ class ExamController extends Controller
                         fn ($answer) => (int) $answer->id === (int) $answerId
                     );
 
-                    if (!$answerExists) {
+                    if (! $answerExists) {
                         throw ValidationException::withMessages([
                             'answers' => 'Przesłano nieprawidłową odpowiedź.',
                         ]);
@@ -599,7 +650,7 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return back()->with('error', 'Nie masz uprawnień do edycji egzaminów.');
         }
 
@@ -671,8 +722,8 @@ class ExamController extends Controller
                 $correctAnswer = $question['correct_answer'] ?? null;
 
                 if (
-                    !is_numeric($correctAnswer) ||
-                    !array_key_exists((int) $correctAnswer, $answers)
+                    ! is_numeric($correctAnswer) ||
+                    ! array_key_exists((int) $correctAnswer, $answers)
                 ) {
                     $validator->errors()->add(
                         "questions.$index.correct_answer",
@@ -753,7 +804,7 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do archiwizowania egzaminów.');
         }
@@ -786,13 +837,13 @@ class ExamController extends Controller
             ->route('courses.show', $course)
             ->with('success', 'Egzamin został zarchiwizowany.');
     }
-    
+
     public function restore(
         CourseCompletionService $completionService,
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do przywracania egzaminów.');
         }
@@ -801,7 +852,7 @@ class ExamController extends Controller
             abort(404);
         }
 
-        if (!$exam->trashed()) {
+        if (! $exam->trashed()) {
             return redirect()->back()
                 ->with('warning', 'Ten egzamin nie jest zarchiwizowany.');
         }
@@ -831,7 +882,7 @@ class ExamController extends Controller
         Course $course,
         Exam $exam
     ): RedirectResponse {
-        if (!auth()->user()->isAdmin()) {
+        if (! auth()->user()->isAdmin()) {
             return redirect()->back()
                 ->with('error', 'Nie masz uprawnień do usuwania egzaminów.');
         }
@@ -903,7 +954,7 @@ class ExamController extends Controller
                         fn ($answer) => (int) $answer->id === (int) $selectedAnswerId
                     );
 
-                    if (!$selectedAnswer) {
+                    if (! $selectedAnswer) {
                         throw ValidationException::withMessages([
                             'answers' => 'Przesłano nieprawidłową odpowiedź.',
                         ]);
@@ -960,7 +1011,7 @@ class ExamController extends Controller
 
             $attemptsInCycle = $attemptsQuery->count() + 1;
 
-            $cooldownUntil = (!$passed && $attemptsInCycle >= (int) $exam->max_attempts)
+            $cooldownUntil = (! $passed && $attemptsInCycle >= (int) $exam->max_attempts)
                 ? $completedAt->copy()->addHours(24)
                 : null;
 
